@@ -1,0 +1,76 @@
+---
+/**
+ * 聯絡我們：純敘述頁 + 表單版型（純前端佔位，送出行為由後端接手）
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+---
+
+<BaseLayout title="聯絡我們" description="聯絡我們頁面描述佔位。">
+  <div class="mx-auto max-w-6xl px-4 py-8">
+    <Breadcrumbs items={[{ title: '聯絡我們' }]} />
+
+    <h1 class="mt-8 text-center text-3xl font-bold">聯絡我們</h1>
+
+    <div class="mt-10 grid gap-10 md:grid-cols-2">
+      {/* 聯絡資訊 */}
+      <section>
+        <h2 class="text-xl font-bold">聯絡資訊</h2>
+        <ul class="mt-4 space-y-3 text-muted">
+          <li class="flex items-center gap-3">
+            <Icon name="phone" class="size-5 text-primary" />
+            {/* 需要點擊撥號時明確寫 tel: 連結（全站已關閉自動偵測電話） */}
+            <a class="transition-colors hover:text-primary" href="tel:+886-2-0000-0000">02-0000-0000</a>
+          </li>
+          <li class="flex items-center gap-3">
+            <Icon name="email" class="size-5 text-primary" />
+            <a class="transition-colors hover:text-primary" href="mailto:contact@example.com.tw"
+              >contact@example.com.tw</a
+            >
+          </li>
+        </ul>
+        <p class="mt-6 text-sm text-muted">地址佔位：ＸＸ市ＸＸ區ＸＸ路 0 號 0 樓</p>
+      </section>
+
+      {/* 表單版型（action 由後端串接） */}
+      <form class="space-y-4" action="#" method="post">
+        <div>
+          <label class="block text-sm font-medium" for="contact-name">姓名</label>
+          <input
+            class="mt-1 w-full rounded-lg border border-ink/20 px-4 py-2.5 focus:border-primary focus:outline-none"
+            id="contact-name"
+            name="name"
+            type="text"
+            required
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium" for="contact-email">Email</label>
+          <input
+            class="mt-1 w-full rounded-lg border border-ink/20 px-4 py-2.5 focus:border-primary focus:outline-none"
+            id="contact-email"
+            name="email"
+            type="email"
+            required
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium" for="contact-message">訊息內容</label>
+          <textarea
+            class="mt-1 w-full rounded-lg border border-ink/20 px-4 py-2.5 focus:border-primary focus:outline-none"
+            id="contact-message"
+            name="message"
+            rows="5"
+            required></textarea>
+        </div>
+        <button
+          class="w-full rounded-lg bg-primary py-3 font-medium text-surface transition-colors hover:bg-primary-dark"
+          type="submit"
+        >
+          送出
+        </button>
+      </form>
+    </div>
+  </div>
+</BaseLayout>

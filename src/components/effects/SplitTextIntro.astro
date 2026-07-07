@@ -1,0 +1,61 @@
+---
+/**
+ * 特效 3：SplitText 逐字進場（stagger）
+ *
+ * GSAP SplitText（3.13 起隨 MIT 版免費提供）取代舊的手寫逐字拆 span。
+ * prefers-reduced-motion 時不拆字、不動畫，文字直接完整顯示。
+ */
+interface Props {
+  /** 要逐字進場的標題文字 */
+  text: string;
+  /** 副標（一般淡入） */
+  subtext?: string;
+}
+
+const { text, subtext } = Astro.props;
+---
+
+<section class="fx-split flex min-h-[70vh] items-center justify-center px-4 py-16">
+  <div class="max-w-3xl text-center">
+    <h3 class="fx-split__title text-3xl font-bold leading-snug md:text-5xl">{text}</h3>
+    {subtext && <p class="fx-split__sub mt-6 text-muted">{subtext}</p>}
+  </div>
+</section>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { SplitText } from 'gsap/SplitText';
+
+  gsap.registerPlugin(ScrollTrigger, SplitText);
+
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll<HTMLElement>('.fx-split').forEach((section) => {
+      const title = section.querySelector<HTMLElement>('.fx-split__title');
+      const sub = section.querySelector<HTMLElement>('.fx-split__sub');
+      if (!title) return;
+
+      const split = SplitText.create(title, { type: 'chars,lines', linesClass: 'overflow-hidden' });
+
+      const timeline = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: 'top 70%',
+          once: true,
+        },
+      });
+
+      timeline.from(split.chars, {
+        yPercent: 110,
+        autoAlpha: 0,
+        duration: 0.6,
+        ease: 'power2.out',
+        stagger: 0.03,
+      });
+
+      if (sub) {
+        timeline.from(sub, { autoAlpha: 0, y: 20, duration: 0.6 }, '-=0.2');
+      }
+    });
+  }
+</script>

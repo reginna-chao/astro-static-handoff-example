@@ -1,0 +1,23 @@
+# build output
+dist/
+
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# environment variables
+.env
+.env.production
+
+# generated assets
+public/sprite.svg
+
+# Claude Code 個人設定（launch.json / skills 仍入版控）
+.claude/settings.json
+.claude/settings.local.json
+
+# macOS / editor
+.DS_Store
+Thumbs.db

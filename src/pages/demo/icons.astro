@@ -1,0 +1,36 @@
+---
+/**
+ * Icon 一覽頁：/demo/icons.html（取代舊 iconfont demo 頁）
+ *
+ * 自動列出 src/icons/ 全部 icon，供設計/PM 對照。交付正式站可刪除。
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Icon from '../../components/Icon.astro';
+
+const iconNames = Object.keys(import.meta.glob('../../icons/*.svg'))
+  .map((path) => path.split('/').pop()?.replace('.svg', '') ?? '')
+  .filter(Boolean)
+  .sort();
+---
+
+<BaseLayout title="Icon 一覽" description="SVG sprite icon 一覽。" noindex>
+  <div class="mx-auto max-w-6xl px-4 py-8">
+    <Breadcrumbs items={[{ title: 'Icon 一覽' }]} />
+    <h1 class="mt-8 text-center text-3xl font-bold">Icon 一覽</h1>
+    <p class="mt-4 text-center text-sm text-muted">
+      來源：src/icons/*.svg → public/sprite.svg。使用方式：<code>&lt;Icon name="名稱" /&gt;</code>
+    </p>
+
+    <ul class="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      {
+        iconNames.map((name) => (
+          <li class="flex flex-col items-center gap-3 rounded-xl border border-ink/10 p-6">
+            <Icon name={name} class="size-8" />
+            <code class="text-xs text-muted">{name}</code>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</BaseLayout>

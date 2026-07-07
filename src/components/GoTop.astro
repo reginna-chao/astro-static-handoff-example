@@ -1,0 +1,37 @@
+---
+/**
+ * 回到頂部按鈕：捲動超過一個視窗高才顯示（.is-visible），平滑捲回頂部。
+ */
+import Icon from './Icon.astro';
+---
+
+<button id="go-top" class="go-top" type="button" aria-label="回到頂部">
+  <Icon name="arrow-up" class="size-5" />
+</button>
+
+<script>
+  const goTop = document.getElementById('go-top');
+  if (goTop) {
+    goTop.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      goTop.blur();
+    });
+
+    let ticking = false;
+    const toggleVisible = () => {
+      goTop.classList.toggle('is-visible', window.scrollY > window.innerHeight);
+      ticking = false;
+    };
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(toggleVisible);
+        }
+      },
+      { passive: true },
+    );
+    toggleVisible();
+  }
+</script>

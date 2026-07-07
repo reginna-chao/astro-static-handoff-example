@@ -1,0 +1,130 @@
+---
+/**
+ * Header：Logo + 主選單（含子選單示範）+ 手機漢堡選單
+ *
+ * 行為（元件內 <script>，無 island）：
+ *   - 捲動超過 200px：header 加 .is-collapse（樣式見 global.css）
+ *   - 捲動方向：<html> 與 header 切換 .is-scroll-down / .is-scroll-up
+ *   - 漢堡按鈕：<html> 切換 .is-menu-open（鎖捲動 + 顯示全屏選單）
+ *   - 桌機子選單：純 CSS hover（group-hover），不需 JS
+ */
+import Icon from './Icon.astro';
+
+/** 主選單（開新案改這裡；巢狀為子選單示範） */
+const menu = [
+  { title: '關於我們', href: '/about.html' },
+  {
+    title: '服務項目',
+    href: '/services.html',
+    children: [
+      { title: '服務項目一', href: '/services.html#service-1' },
+      { title: '服務項目二', href: '/services.html#service-2' },
+      { title: '服務項目三', href: '/services.html#service-3' },
+    ],
+  },
+  { title: '最新消息', href: '/news.html' },
+  { title: '聯絡我們', href: '/contact.html' },
+];
+---
+
+<header id="header" class="hd fixed inset-x-0 top-0 z-50">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+    {/* Logo（品牌佔位：換 public/images/logo.svg） */}
+    <a href="/" class="flex items-center gap-2 text-lg font-bold" aria-label="回到首頁">
+      <span class="grid size-8 place-items-center rounded bg-primary text-surface">L</span>
+      <span>專案名稱</span>
+    </a>
+
+    {/* 主選單 */}
+    <nav class="main-menu" aria-label="主選單">
+      <ul id="hd-menu" class="hd-menu">
+        {
+          menu.map((item) => (
+            <li class:list={['main-menu__item group', item.children && 'has-sub']}>
+              <a class="main-menu__link" href={item.href}>
+                {item.title}
+                {item.children && (
+                  <Icon name="chevron-down" class="size-3.5 transition-transform group-hover:rotate-180" />
+                )}
+              </a>
+              {item.children && (
+                <ul class="main-menu__sub">
+                  {item.children.map((child) => (
+                    <li>
+                      <a class="main-menu__sub-link" href={child.href}>
+                        {child.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    {/* 漢堡按鈕（手機） */}
+    <button
+      id="hd-toggle"
+      class="hd-toggle lg:hidden"
+      type="button"
+      aria-expanded="false"
+      aria-controls="hd-menu"
+      aria-label="開啟選單"
+    >
+      <Icon name="menu" class="hd-toggle__open size-6" />
+      <Icon name="close" class="hd-toggle__close size-6" />
+    </button>
+  </div>
+</header>
+{/* Header 為 fixed，用等高佔位避免內容被蓋住 */}
+<div class="h-16" aria-hidden="true"></div>
+
+<script>
+  const header = document.getElementById('header');
+  const toggle = document.getElementById('hd-toggle');
+  const html = document.documentElement;
+
+  /* 漢堡選單開合 */
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      const isOpen = html.classList.toggle('is-menu-open');
+      toggle.setAttribute('aria-expanded', String(isOpen));
+      toggle.setAttribute('aria-label', isOpen ? '關閉選單' : '開啟選單');
+    });
+  }
+
+  /* 捲動收合 + 方向偵測（取代舊 windowStore：rAF 節流就地處理） */
+  if (header) {
+    let lastY = window.scrollY;
+    let ticking = false;
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      header.classList.toggle('is-collapse', y >= 200);
+
+      if (y > lastY) {
+        header.classList.add('is-scroll-down');
+        header.classList.remove('is-scroll-up');
+      } else if (y < lastY) {
+        header.classList.add('is-scroll-up');
+        header.classList.remove('is-scroll-down');
+      }
+      lastY = y;
+      ticking = false;
+    };
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(onScroll);
+        }
+      },
+      { passive: true },
+    );
+    onScroll();
+  }
+</script>

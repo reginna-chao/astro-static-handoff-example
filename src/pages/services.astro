@@ -1,0 +1,41 @@
+---
+/**
+ * 服務項目列表：資料來自 content collection（src/content/services/）
+ */
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+
+const services = (await getCollection('services')).sort((a, b) => a.data.order - b.data.order);
+const rendered = await Promise.all(
+  services.map(async (service) => ({ service, Content: (await render(service)).Content })),
+);
+---
+
+<BaseLayout title="服務項目" description="服務項目頁面描述佔位。">
+  <div class="mx-auto max-w-6xl px-4 py-8">
+    <Breadcrumbs items={[{ title: '服務項目' }]} />
+
+    <h1 class="mt-8 text-center text-3xl font-bold">服務項目</h1>
+
+    <div class="mt-10 space-y-10">
+      {
+        rendered.map(({ service, Content }, index) => (
+          <section id={`service-${index + 1}`} class="js-ani rounded-xl border border-ink/10 p-8">
+            <div class="flex items-center gap-4">
+              <span class="grid size-12 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                <Icon name={service.data.icon} class="size-6" />
+              </span>
+              <h2 class="text-2xl font-bold">{service.data.title}</h2>
+            </div>
+            <p class="mt-4 text-muted">{service.data.summary}</p>
+            <div class="mt-4 leading-relaxed">
+              <Content />
+            </div>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>

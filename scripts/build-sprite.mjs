@@ -1,0 +1,62 @@
+/**
+ * 將 src/icons/*.svg 合併為 public/sprite.svg（<symbol> + id="icon-檔名"）
+ *
+ * 頁面使用方式（或用 <Icon /> 元件）：
+ *   <svg><use href="/sprite.svg#icon-email"></use></svg>
+ *
+ * 純 Node 實作、無外部相依。副作用：覆寫 public/sprite.svg。
+ */
+import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+
+const ICONS_DIR = 'src/icons';
+const OUT_FILE = 'public/sprite.svg';
+
+/** 取出單顆 SVG 的 viewBox 與內容，轉為 <symbol> */
+function toSymbol(name, svgSource) {
+  const viewBoxMatch = svgSource.match(/viewBox\s*=\s*"([^"]+)"/i);
+  const viewBox = viewBoxMatch ? viewBoxMatch[1] : '0 0 24 24';
+
+  const inner = svgSource
+    .replace(/<\?xml[\s\S]*?\?>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<svg[^>]*>/i, '')
+    .replace(/<\/svg>\s*$/i, '')
+    .trim();
+
+  return `  <symbol id="icon-${name}" viewBox="${viewBox}">\n    ${inner}\n  </symbol>`;
+}
+
+async function build() {
+  if (!existsSync(ICONS_DIR)) {
+    console.warn(`[sprite] 找不到 ${ICONS_DIR}/，輸出空 sprite。`);
+    await writeSprite([]);
+    return;
+  }
+
+  const files = (await readdir(ICONS_DIR)).filter((f) => f.endsWith('.svg')).sort();
+  const symbols = [];
+  for (const file of files) {
+    const name = path.basename(file, '.svg');
+    const source = await readFile(path.join(ICONS_DIR, file), 'utf8');
+    symbols.push(toSymbol(name, source));
+  }
+
+  await writeSprite(symbols);
+  console.log(`[sprite] 已輸出 ${OUT_FILE}（${symbols.length} 個 icon）`);
+}
+
+async function writeSprite(symbols) {
+  const sprite = [
+    '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none">',
+    ...symbols,
+    '</svg>',
+    '',
+  ].join('\n');
+
+  await mkdir(path.dirname(OUT_FILE), { recursive: true });
+  await writeFile(OUT_FILE, sprite, 'utf8');
+}
+
+await build();

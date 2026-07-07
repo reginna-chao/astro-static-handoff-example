@@ -1,0 +1,68 @@
+---
+/**
+ * 特效 1：ScrollTrigger pin（區塊釘住、內容分步變化）
+ *
+ * - GSAP 寫在元件內 <script>：只有引入本元件的頁面會載入（Vite 自動打包），
+ *   不使用 client:* island、不產生 <astro-island>
+ * - 初始/隱藏狀態全部由 GSAP 控制（非 CSS opacity:0）：JS 失效或
+ *   prefers-reduced-motion 時內容仍完整可見（保護 LCP）
+ */
+interface Step {
+  title: string;
+  text: string;
+}
+
+interface Props {
+  steps: Step[];
+}
+
+const { steps } = Astro.props;
+---
+
+<section class="fx-pin relative flex h-screen items-center justify-center overflow-hidden bg-ink text-surface">
+  <div class="relative mx-auto w-full max-w-3xl px-4">
+    {
+      steps.map((step, index) => (
+        <div class:list={['fx-pin__step text-center', index > 0 && 'absolute inset-x-4 top-0']}>
+          <p class="text-sm font-bold tracking-widest text-primary">STEP {index + 1}</p>
+          <h3 class="mt-4 text-3xl font-bold md:text-5xl">{step.title}</h3>
+          <p class="mt-6 text-surface/70">{step.text}</p>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll<HTMLElement>('.fx-pin').forEach((section) => {
+      const steps = section.querySelectorAll<HTMLElement>('.fx-pin__step');
+      if (steps.length < 2) return;
+
+      // 除第一步外先隱藏（由 JS 設定，非 CSS，確保無 JS 時內容可見）
+      gsap.set(Array.from(steps).slice(1), { autoAlpha: 0, y: 60 });
+
+      const timeline = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: `+=${steps.length * 100}%`,
+          pin: true,
+          scrub: 0.5,
+        },
+      });
+
+      steps.forEach((step, index) => {
+        if (index === 0) return;
+        timeline
+          .to(steps[index - 1], { autoAlpha: 0, y: -60, duration: 1 })
+          .to(step, { autoAlpha: 1, y: 0, duration: 1 });
+      });
+    });
+  }
+</script>

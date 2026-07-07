@@ -1,0 +1,86 @@
+---
+/**
+ * <head> 共用區塊：meta / SEO / OG / Twitter / 字型
+ *
+ * - 測試站防爬：PUBLIC_ENV 非 production 時自動輸出 noindex（取代人工換檔）
+ * - canonical / og:url 由 astro.config 的 site + 當前路徑組成
+ */
+import { SITE, IS_PRODUCTION } from '../config/site';
+
+interface Props {
+  /** 頁面標題（自動接上網站名稱；留空 = 只顯示網站名稱） */
+  title?: string;
+  /** 頁面描述（預設用 SITE.description） */
+  description?: string;
+  /** 分享圖（相對 public/ 路徑，預設 SITE.ogImage） */
+  ogImage?: string;
+  /** og:type，內頁一般維持 website */
+  ogType?: string;
+  /** 強制 noindex（如感謝頁、內部頁） */
+  noindex?: boolean;
+}
+
+const {
+  title = '',
+  description = SITE.description,
+  ogImage = SITE.ogImage,
+  ogType = 'website',
+  noindex = false,
+} = Astro.props;
+
+const titleShow = title ? `${title}${SITE.titleSeparator}${SITE.name}` : SITE.name;
+// build.format: 'file' 會讓首頁路徑帶 index.html，canonical 正規化回 /
+const canonicalPath = Astro.url.pathname.replace(/(^|\/)index\.html$/, '$1');
+const canonical = new URL(canonicalPath, Astro.site);
+const ogImageUrl = new URL(ogImage, Astro.site);
+const showNoindex = noindex || !IS_PRODUCTION;
+---
+
+{/* 測試站防爬：PUBLIC_ENV=production 時自動移除 */}
+{showNoindex && <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />}
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+{/* 停止自動產生電話連結（要點擊的電話請明確寫 tel: 連結） */}
+<meta name="format-detection" content="telephone=no" />
+<meta name="theme-color" content={SITE.themeColor} />
+<meta name="generator" content={Astro.generator} />
+
+<title>{titleShow}</title>
+
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/images/touch-icon.png" />
+<link rel="sitemap" href="/sitemap-index.xml" />
+
+{/* [START] SEO */}
+<link rel="canonical" href={canonical} />
+<meta name="description" content={description} />
+<meta property="og:type" content={ogType} />
+<meta property="og:site_name" content={SITE.name} />
+<meta property="og:title" content={titleShow} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+{/* 網頁代表圖：FB 建議 1200×630 */}
+<meta property="og:image" content={ogImageUrl} />
+<meta property="og:locale" content={SITE.ogLocale} />
+<meta name="twitter:card" content={SITE.twitter.card} />
+{SITE.twitter.site && <meta name="twitter:site" content={SITE.twitter.site} />}
+{SITE.twitter.creator && <meta name="twitter:creator" content={SITE.twitter.creator} />}
+<meta name="twitter:title" content={titleShow} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImageUrl} />
+{/* [END] SEO */}
+
+{/* [START] Web Font（品牌字型佔位：換字型改這裡 + global.css 的 --font-*） */}
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap"
+  media="print"
+  onload="this.media='all'"
+/>
+<noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" />
+</noscript>
+{/* [END] Web Font */}

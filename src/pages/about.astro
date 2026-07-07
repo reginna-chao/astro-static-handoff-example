@@ -1,0 +1,40 @@
+---
+/**
+ * 關於我們：純敘述頁（不走 collection，直接編寫）
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+---
+
+<BaseLayout title="關於我們" description="關於我們頁面描述佔位。">
+  <div class="mx-auto max-w-6xl px-4 py-8">
+    <Breadcrumbs items={[{ title: '關於我們' }]} />
+
+    <article class="prose-custom mx-auto mt-8 max-w-3xl">
+      <h1 class="text-3xl font-bold">關於我們</h1>
+      <p class="mt-6 leading-relaxed text-muted">
+        公司介紹佔位文字。描述公司的成立背景、理念與團隊。此頁為純敘述頁，直接在 .astro 內編寫，不需要 Content
+        Collections。
+      </p>
+
+      <h2 class="mt-10 text-2xl font-bold">經營理念</h2>
+      <p class="mt-4 leading-relaxed text-muted">經營理念佔位文字。</p>
+
+      <h2 class="mt-10 text-2xl font-bold">里程碑</h2>
+      <ul class="mt-4 space-y-3 border-l-2 border-primary/30 pl-6">
+        <li>
+          <time class="text-sm font-bold text-primary">2016</time>
+          <p class="text-muted">里程碑事件佔位。</p>
+        </li>
+        <li>
+          <time class="text-sm font-bold text-primary">2020</time>
+          <p class="text-muted">里程碑事件佔位。</p>
+        </li>
+        <li>
+          <time class="text-sm font-bold text-primary">2026</time>
+          <p class="text-muted">里程碑事件佔位。</p>
+        </li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

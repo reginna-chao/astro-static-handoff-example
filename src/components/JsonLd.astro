@@ -1,0 +1,62 @@
+---
+/**
+ * 全站結構化資料（JSON-LD）：Organization + WebSite（@graph）
+ *
+ * 欄位由 src/config/site.ts 帶入；空字串/空陣列欄位不輸出。
+ * SearchAction 預設關閉（SITE.searchAction，有站內搜尋才開）。
+ */
+import { SITE } from '../config/site';
+
+const site = Astro.site?.href ?? '/';
+const org = SITE.organization;
+
+/** 移除物件中的空值欄位（''、[]、undefined） */
+function compact<T extends Record<string, unknown>>(obj: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, value]) => {
+      if (value === undefined || value === '') return false;
+      if (Array.isArray(value) && value.length === 0) return false;
+      return true;
+    }),
+  ) as Partial<T>;
+}
+
+const hasAddress = Object.entries(org.address).some(([key, value]) => key !== 'addressCountry' && value !== '');
+
+const organizationLd = compact({
+  '@type': 'Organization',
+  name: org.name,
+  legalName: org.legalName,
+  foundingDate: org.foundingDate,
+  url: site,
+  logo: new URL(org.logo, Astro.site).href,
+  telephone: org.telephone,
+  address: hasAddress
+    ? {
+        '@type': 'PostalAddress',
+        ...compact(org.address),
+      }
+    : undefined,
+  sameAs: org.sameAs,
+});
+
+const websiteLd = compact({
+  '@type': 'WebSite',
+  url: site,
+  name: SITE.name,
+  potentialAction: SITE.searchAction
+    ? {
+        '@type': 'SearchAction',
+        target: `${site}search?q={globalSearch}`,
+        'query-input': 'required name=globalSearch',
+      }
+    : undefined,
+});
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [organizationLd, websiteLd],
+};
+---
+
+<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} is:inline />

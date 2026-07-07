@@ -1,0 +1,60 @@
+---
+/**
+ * 全站基礎 Layout（對應舊範本 _layout 的 block 繼承）
+ *
+ * 舊 block 對應：vars/seo → props、style/script → 頁面內直接寫、content → <slot />
+ *
+ * 【交接乾淨度】此 layout 與所有子元件：
+ *   - 不使用 scoped <style>（樣式一律 Tailwind utility + global.css）
+ *   - 不使用 client:* island
+ *   - 不引入 <ClientRouter />（View Transitions；direct 模式才可開，見 README）
+ */
+import '../styles/global.css';
+import { SITE } from '../config/site';
+import BaseHead from '../components/BaseHead.astro';
+import JsonLd from '../components/JsonLd.astro';
+import Loader from '../components/Loader.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import GoTop from '../components/GoTop.astro';
+import ScrollReveal from '../components/ScrollReveal.astro';
+
+interface Props {
+  /** 頁面標題（BaseHead 自動接上網站名稱） */
+  title?: string;
+  /** 頁面描述 */
+  description?: string;
+  /** 分享圖（相對 public/） */
+  ogImage?: string;
+  /** og:type（內頁文章可設 article） */
+  ogType?: string;
+  /** 強制 noindex */
+  noindex?: boolean;
+  /** <body> 追加 class（如頁面主題） */
+  bodyClass?: string;
+}
+
+const { title, description, ogImage, ogType, noindex, bodyClass } = Astro.props;
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <BaseHead title={title} description={description} ogImage={ogImage} ogType={ogType} noindex={noindex} />
+    <JsonLd />
+    {/* 頁面追加 head（如內頁專屬 JSON-LD） */}
+    <slot name="head" />
+  </head>
+  <body class={bodyClass}>
+    <Loader />
+    <Header />
+    {/* [START] Content */}
+    <main class="main-wrapper relative">
+      <slot />
+    </main>
+    {/* [END] Content */}
+    <Footer />
+    <GoTop />
+    <ScrollReveal />
+  </body>
+</html>

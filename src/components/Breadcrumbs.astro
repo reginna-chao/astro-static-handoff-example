@@ -1,0 +1,62 @@
+---
+/**
+ * 麵包屑（保留舊範本的 schema.org BreadcrumbList microdata 語意）
+ *
+ * 使用：
+ *   <Breadcrumbs items={[
+ *     { title: '最新消息', href: '/news.html' },
+ *     { title: '文章標題' },          // 最後一項（目前頁面）不給 href
+ *   ]} />
+ */
+interface Crumb {
+  title: string;
+  /** 省略 = 無連結（目前頁面或純文字層級） */
+  href?: string;
+}
+
+interface Props {
+  items: Crumb[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav class="breadcrumbs-wrapper" aria-label="現在位置">
+  <ol
+    class="flex flex-wrap items-center gap-2 text-sm text-muted"
+    itemscope
+    itemtype="https://schema.org/BreadcrumbList"
+  >
+    {/* 首頁（第一項固定） */}
+    <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+      <a class="transition-colors hover:text-primary" itemprop="item" href="/">
+        <span itemprop="name">首頁</span>
+      </a>
+      <meta itemprop="position" content="1" />
+    </li>
+    {
+      items.map((item, index) => {
+        const isLast = index === items.length - 1;
+        return (
+          <li
+            class="flex items-center gap-2 before:content-['/'] before:text-muted/50"
+            itemprop="itemListElement"
+            itemscope
+            itemtype="https://schema.org/ListItem"
+          >
+            {isLast || !item.href ? (
+              <span itemprop="name" aria-current={isLast ? 'page' : undefined}>
+                {item.title}
+              </span>
+            ) : (
+              <a class="transition-colors hover:text-primary" itemprop="item" href={item.href}>
+                <span itemprop="name">{item.title}</span>
+              </a>
+            )}
+            <meta itemprop="position" content={String(index + 2)} />
+          </li>
+        );
+      })
+    }
+  </ol>
+</nav>

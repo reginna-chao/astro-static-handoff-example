@@ -1,0 +1,27 @@
+---
+/**
+ * 進場動畫觸發（取代舊 scroll-trigger 模組）
+ *
+ * 掃描頁面上的 .js-ani，進入視窗即加上 .is-animated（樣式見 global.css）。
+ * IntersectionObserver 取代舊的 scroll + throttle + isInViewport；
+ * prefers-reduced-motion 由 global.css 直接顯示內容，不需 JS 分支。
+ */
+---
+
+<script>
+  const targets = document.querySelectorAll('.js-ani');
+  if (targets.length > 0) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-animated');
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.15 },
+    );
+    targets.forEach((el) => observer.observe(el));
+  }
+</script>

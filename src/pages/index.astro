@@ -1,0 +1,85 @@
+---
+/**
+ * 首頁：Hero + 服務項目（collection）+ 最新消息（collection）
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+
+const services = (await getCollection('services')).sort((a, b) => a.data.order - b.data.order);
+const news = (await getCollection('news')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()).slice(0, 3);
+
+const dateFormat = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+---
+
+<BaseLayout description="首頁描述佔位：一句話說明公司核心價值與服務。">
+  {/* [START] Hero */}
+  <section class="bg-surface-alt">
+    <div class="mx-auto flex min-h-[60vh] max-w-6xl flex-col items-center justify-center gap-6 px-4 py-16 text-center">
+      <h1 class="text-4xl font-bold leading-tight md:text-5xl">
+        公司標語佔位<br />
+        <span class="text-primary">一句話說出價值主張</span>
+      </h1>
+      <p class="max-w-xl text-muted">副標敘述佔位文字，補充說明公司定位與服務對象，控制在兩行以內。</p>
+      <a
+        class="inline-flex items-center gap-2 rounded-full bg-primary px-8 py-3 font-medium text-surface transition-colors hover:bg-primary-dark"
+        href="/contact.html"
+      >
+        聯絡我們
+      </a>
+    </div>
+  </section>
+  {/* [END] Hero */}
+
+  {/* [START] 服務項目 */}
+  <section class="py-section">
+    <div class="mx-auto max-w-6xl px-4">
+      <h2 class="js-ani text-center text-3xl font-bold">服務項目</h2>
+      <ul class="mt-10 grid gap-6 md:grid-cols-3">
+        {
+          services.map((service) => (
+            <li class="js-ani rounded-xl border border-ink/10 p-6 transition-shadow hover:shadow-lg">
+              <span class="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
+                <Icon name={service.data.icon} class="size-6" />
+              </span>
+              <h3 class="mt-4 text-xl font-bold">{service.data.title}</h3>
+              <p class="mt-2 text-sm text-muted">{service.data.summary}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="mt-8 text-center">
+        <a class="font-medium text-primary hover:underline" href="/services.html">查看全部服務 →</a>
+      </p>
+    </div>
+  </section>
+  {/* [END] 服務項目 */}
+
+  {/* [START] 最新消息 */}
+  <section class="bg-surface-alt py-section">
+    <div class="mx-auto max-w-6xl px-4">
+      <h2 class="js-ani text-center text-3xl font-bold">最新消息</h2>
+      <ul class="mx-auto mt-10 max-w-3xl divide-y divide-ink/10">
+        {
+          news.map((item) => (
+            <li class="js-ani">
+              <a
+                class="group flex flex-col gap-1 py-5 md:flex-row md:items-center md:gap-6"
+                href={`/news/${item.id}.html`}
+              >
+                <time class="shrink-0 text-sm text-muted" datetime={item.data.date.toISOString().slice(0, 10)}>
+                  {dateFormat.format(item.data.date)}
+                </time>
+                <span class="font-medium transition-colors group-hover:text-primary">{item.data.title}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="mt-8 text-center">
+        <a class="font-medium text-primary hover:underline" href="/news.html">更多消息 →</a>
+      </p>
+    </div>
+  </section>
+  {/* [END] 最新消息 */}
+</BaseLayout>

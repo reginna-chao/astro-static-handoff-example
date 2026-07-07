@@ -1,0 +1,50 @@
+---
+/**
+ * 特效示範頁：/demo/effects.html
+ *
+ * 三種得獎作品級特效的示範與用法。GSAP 只在本頁載入
+ * （各特效元件的 <script> 由 Vite per-page 打包），其他頁面不受影響。
+ * 交付正式站時可整頁刪除 src/pages/demo/。
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PinSection from '../../components/effects/PinSection.astro';
+import HorizontalScroll from '../../components/effects/HorizontalScroll.astro';
+import SplitTextIntro from '../../components/effects/SplitTextIntro.astro';
+---
+
+<BaseLayout title="特效示範" description="GSAP ScrollTrigger / SplitText 特效示範頁。" noindex>
+  <div class="mx-auto max-w-6xl px-4 py-8">
+    <Breadcrumbs items={[{ title: '特效示範' }]} />
+    <h1 class="mt-8 text-center text-3xl font-bold">特效示範</h1>
+    <p class="mx-auto mt-4 max-w-2xl text-center text-muted">
+      三種特效均以元件內 <code>&lt;script&gt;</code> 載入 GSAP（僅本頁載入、無 island 雜訊），並尊重 prefers-reduced-motion。往下捲動體驗。
+    </p>
+  </div>
+
+  {/* 特效 3：SplitText 逐字進場 */}
+  <SplitTextIntro text="逐字進場的標題文字效果" subtext="SplitText + stagger，捲動到此區塊時觸發一次。" />
+
+  {/* 特效 1：ScrollTrigger pin */}
+  <PinSection
+    steps={[
+      { title: '第一步：區塊釘住', text: '此區塊釘在畫面上，捲動改為推進步驟。' },
+      { title: '第二步：內容切換', text: '內容隨捲動進度淡出淡入。' },
+      { title: '第三步：釋放捲動', text: '步驟結束後恢復一般捲動。' },
+    ]}
+  />
+
+  {/* 特效 2：橫向捲動 */}
+  <HorizontalScroll
+    panels={[
+      { title: '橫向面板一', text: '直向捲動驅動橫向位移。' },
+      { title: '橫向面板二', text: '面板數量不限，寬度自動計算。' },
+      { title: '橫向面板三', text: 'prefers-reduced-motion 時退化為可橫向滑動。' },
+      { title: '橫向面板四', text: '結束後恢復直向捲動。' },
+    ]}
+  />
+
+  <section class="py-section text-center">
+    <p class="text-muted">示範結束</p>
+  </section>
+</BaseLayout>

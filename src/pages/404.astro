@@ -1,0 +1,23 @@
+---
+/**
+ * 404：保留舊範本意圖（大標 + 說明 + 回首頁），移除 IE 時代 hack，
+ * 動畫改純 CSS（樣式在 global.css 的 .error-page）。
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="找不到頁面" noindex>
+  <section class="error-page flex min-h-[70vh] items-center justify-center px-4 text-center">
+    <div class="error-page__box">
+      <p class="error-page__code text-primary" aria-hidden="true">404</p>
+      <h1 class="mt-4 text-2xl font-bold">找不到頁面</h1>
+      <p class="mt-2 text-muted">可能網址錯誤或頁面已移除，無法找到！</p>
+      <a
+        class="mt-8 inline-block rounded-full bg-primary px-8 py-3 font-medium text-surface transition-colors hover:bg-primary-dark"
+        href="/"
+      >
+        回到首頁
+      </a>
+    </div>
+  </section>
+</BaseLayout>

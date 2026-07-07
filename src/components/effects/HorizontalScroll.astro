@@ -1,0 +1,67 @@
+---
+/**
+ * 特效 2：橫向捲動（直向捲動驅動橫向位移）
+ *
+ * 元件內 <script> 載入 GSAP（僅本頁）；prefers-reduced-motion 時
+ * 退化為一般橫向排列（overflow 可滑動），內容不會被隱藏。
+ */
+interface Panel {
+  title: string;
+  text: string;
+}
+
+interface Props {
+  panels: Panel[];
+}
+
+const { panels } = Astro.props;
+---
+
+<section class="fx-horizontal relative h-screen overflow-hidden bg-surface-alt">
+  <div class="fx-horizontal__track flex h-full items-center gap-8 px-8">
+    {
+      panels.map((panel, index) => (
+        <article class="fx-horizontal__panel flex h-2/3 w-[80vw] max-w-md shrink-0 flex-col justify-center rounded-2xl bg-surface p-10 shadow-lg">
+          <p class="text-6xl font-bold text-primary/20">{String(index + 1).padStart(2, '0')}</p>
+          <h3 class="mt-4 text-2xl font-bold">{panel.title}</h3>
+          <p class="mt-3 text-muted">{panel.text}</p>
+        </article>
+      ))
+    }
+  </div>
+</section>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('.fx-horizontal').forEach((section) => {
+    const track = section.querySelector<HTMLElement>('.fx-horizontal__track');
+    if (!track) return;
+
+    if (prefersReduced) {
+      // 退化：直接允許橫向捲動
+      section.style.overflowX = 'auto';
+      return;
+    }
+
+    const getDistance = () => track.scrollWidth - section.clientWidth;
+
+    gsap.to(track, {
+      x: () => -getDistance(),
+      ease: 'none',
+      scrollTrigger: {
+        trigger: section,
+        start: 'top top',
+        end: () => `+=${getDistance()}`,
+        pin: true,
+        scrub: 0.5,
+        invalidateOnRefresh: true,
+      },
+    });
+  });
+</script>

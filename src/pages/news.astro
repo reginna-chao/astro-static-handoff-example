@@ -1,0 +1,40 @@
+---
+/**
+ * 最新消息列表：資料來自 content collection（src/content/news/）
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+
+const news = (await getCollection('news')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const dateFormat = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+---
+
+<BaseLayout title="最新消息" description="最新消息頁面描述佔位。">
+  <div class="mx-auto max-w-6xl px-4 py-8">
+    <Breadcrumbs items={[{ title: '最新消息' }]} />
+
+    <h1 class="mt-8 text-center text-3xl font-bold">最新消息</h1>
+
+    <ul class="mx-auto mt-10 max-w-3xl divide-y divide-ink/10">
+      {
+        news.map((item) => (
+          <li class="js-ani">
+            <a
+              class="group flex flex-col gap-1 py-5 md:flex-row md:items-start md:gap-6"
+              href={`/news/${item.id}.html`}
+            >
+              <time class="shrink-0 pt-0.5 text-sm text-muted" datetime={item.data.date.toISOString().slice(0, 10)}>
+                {dateFormat.format(item.data.date)}
+              </time>
+              <span>
+                <span class="block font-medium transition-colors group-hover:text-primary">{item.data.title}</span>
+                <span class="mt-1 block text-sm text-muted">{item.data.summary}</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</BaseLayout>

@@ -1,0 +1,28 @@
+---
+/**
+ * SVG sprite icon（取代舊 iconfont 的 <i class="be-icon be-icon-*">）
+ *
+ * 來源：src/icons/*.svg → scripts/build-sprite.mjs → public/sprite.svg
+ * 尺寸用 Tailwind（size-*）、顏色跟隨 currentColor。
+ */
+interface Props {
+  /** icon 名稱 = src/icons/ 的檔名（不含 .svg） */
+  name: string;
+  /** 追加 class，預設 size-4 */
+  class?: string;
+  /** 有語意的 icon 才填（預設裝飾用、aria-hidden） */
+  label?: string;
+}
+
+const { name, class: className = 'size-4', label } = Astro.props;
+---
+
+<svg
+  class={className}
+  aria-hidden={label ? undefined : 'true'}
+  aria-label={label}
+  role={label ? 'img' : undefined}
+  focusable="false"
+>
+  <use href={`/sprite.svg#icon-${name}`}></use>
+</svg>
