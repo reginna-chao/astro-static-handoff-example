@@ -1,0 +1,17 @@
+# 文字檔一律以 LF 入庫與檢出（跨平台一致，消除 CRLF 警告）
+* text=auto eol=lf
+
+# 二進位檔不做任何換行/差異處理
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.pdf binary
+*.zip binary
