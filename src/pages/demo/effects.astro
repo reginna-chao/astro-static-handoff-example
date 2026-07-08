@@ -8,19 +8,21 @@
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PageContainer from '../../components/PageContainer.astro';
+import PageTitle from '../../components/PageTitle.astro';
 import PinSection from '../../components/effects/PinSection.astro';
 import HorizontalScroll from '../../components/effects/HorizontalScroll.astro';
 import SplitTextIntro from '../../components/effects/SplitTextIntro.astro';
 ---
 
 <BaseLayout title="特效示範" description="GSAP ScrollTrigger / SplitText 特效示範頁。" noindex>
-  <div class="mx-auto max-w-6xl px-4 py-8">
+  <PageContainer>
     <Breadcrumbs items={[{ title: '特效示範' }]} />
-    <h1 class="mt-8 text-center text-3xl font-bold">特效示範</h1>
+    <PageTitle>特效示範</PageTitle>
     <p class="mx-auto mt-4 max-w-2xl text-center text-muted">
       三種特效均以元件內 <code>&lt;script&gt;</code> 載入 GSAP（僅本頁載入、無 island 雜訊），並尊重 prefers-reduced-motion。往下捲動體驗。
     </p>
-  </div>
+  </PageContainer>
 
   {/* 特效 3：SplitText 逐字進場 */}
   <SplitTextIntro text="逐字進場的標題文字效果" subtext="SplitText + stagger，捲動到此區塊時觸發一次。" />
@@ -44,7 +46,7 @@ import SplitTextIntro from '../../components/effects/SplitTextIntro.astro';
     ]}
   />
 
-  <section class="py-section text-center">
+  <section class="fx-demo__end py-section text-center">
     <p class="text-muted">示範結束</p>
   </section>
 </BaseLayout>

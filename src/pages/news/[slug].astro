@@ -5,6 +5,7 @@
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PageContainer from '../../components/PageContainer.astro';
 
 export async function getStaticPaths() {
   const news = await getCollection('news');
@@ -20,7 +21,7 @@ const dateFormat = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2
 ---
 
 <BaseLayout title={entry.data.title} description={entry.data.summary} ogType="article">
-  <div class="mx-auto max-w-6xl px-4 py-8">
+  <PageContainer>
     <Breadcrumbs items={[{ title: '最新消息', href: '/news.html' }, { title: entry.data.title }]} />
 
     <article class="mx-auto mt-8 max-w-3xl">
@@ -37,5 +38,5 @@ const dateFormat = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2
         <a class="font-medium text-primary hover:underline" href="/news.html">← 回消息列表</a>
       </p>
     </article>
-  </div>
+  </PageContainer>
 </BaseLayout>

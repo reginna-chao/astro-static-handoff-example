@@ -14,6 +14,7 @@
     "preview": "astro preview",
     "sprite": "node scripts/build-sprite.mjs",
     "check:handoff": "node scripts/check-handoff.mjs",
+    "check:dup-styles": "node scripts/check-dup-styles.mjs",
     "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -22,7 +23,7 @@
     "zip": "pnpm build && node scripts/zip-dist.mjs"
   },
   "simple-git-hooks": {
-    "pre-push": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "pre-push": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:dup-styles && pnpm build"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.3",

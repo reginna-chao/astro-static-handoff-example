@@ -4,10 +4,11 @@
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageContainer from '../components/PageContainer.astro';
 ---
 
 <BaseLayout title="關於我們" description="關於我們頁面描述佔位。">
-  <div class="mx-auto max-w-6xl px-4 py-8">
+  <PageContainer>
     <Breadcrumbs items={[{ title: '關於我們' }]} />
 
     <article class="prose-custom mx-auto mt-8 max-w-3xl">
@@ -36,5 +37,5 @@ import Breadcrumbs from '../components/Breadcrumbs.astro';
         </li>
       </ul>
     </article>
-  </div>
+  </PageContainer>
 </BaseLayout>

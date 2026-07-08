@@ -5,16 +5,18 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageContainer from '../components/PageContainer.astro';
+import PageTitle from '../components/PageTitle.astro';
 
 const news = (await getCollection('news')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
 ---
 
 <BaseLayout title="最新消息" description="最新消息頁面描述佔位。">
-  <div class="mx-auto max-w-6xl px-4 py-8">
+  <PageContainer>
     <Breadcrumbs items={[{ title: '最新消息' }]} />
 
-    <h1 class="mt-8 text-center text-3xl font-bold">最新消息</h1>
+    <PageTitle>最新消息</PageTitle>
 
     <ul class="mx-auto mt-10 max-w-3xl divide-y divide-ink/10">
       {
@@ -36,5 +38,5 @@ const dateFormat = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2
         ))
       }
     </ul>
-  </div>
+  </PageContainer>
 </BaseLayout>

@@ -45,6 +45,10 @@ jobs:
       - name: Test
         run: pnpm test
 
+      # source 層掃描：跨檔重複的 utility 組合＝樣式重用紀律門（快篩，先於 build）
+      - name: Dup-styles check (style reuse gate)
+        run: pnpm check:dup-styles
+
       # build 內含 sprite 產生與 check-handoff：交接乾淨度不變量在此把關
       - name: Build (handoff invariants gate)
         run: pnpm build

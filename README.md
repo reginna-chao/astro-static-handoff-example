@@ -30,6 +30,7 @@ pnpm format          # Prettier
 pnpm typecheck       # astro check
 pnpm sprite          # 手動重建 public/sprite.svg
 pnpm check:handoff   # 手動驗證 dist/ 交接乾淨度
+pnpm check:dup-styles # 樣式重用檢查（跨檔重複 utility + section 語意掛鉤）
 ```
 
 ## 環境變數（.env，參考 .env.example）
@@ -51,6 +52,16 @@ pnpm check:handoff   # 手動驗證 dist/ 交接乾淨度
 5. **HTML 可讀** — `compressHTML: false`，縮排完整。
 
 以上由 `scripts/check-handoff.mjs` 在每次 `pnpm build` 後自動驗證，違反即 build 失敗。
+
+### 樣式重用紀律（先查再造）
+
+交接優先的專案裡，同一串 utility 在多頁手抄 = 把設計決策散落各頁，後端每處都要各自維護。因此本 starter 有一套「先查再造」協議：
+
+- **先查再造**：新增任何 UI 區塊前，先讀 `docs/projects/COMPONENTS.md`（元件註冊表）；結構相似就重用既有元件，差異用 props 或 modifier class 解決，確定無可重用才建新元件並回頭更新註冊表。
+- **三次規則**：同一份 utility 組合出現第 3 次 → 抽成 Astro 元件或 `@layer components`（抽象優先序：Astro 元件 > `@layer components` > 重複 utility）。
+- **section 語意掛鉤**：所有 section 級區塊根元素掛語意 class（可無樣式），交接後 CSS 要 override 只需改 class，不必動後端模板。
+
+由 `scripts/check-dup-styles.mjs`（`pnpm check:dup-styles`）把關：正規化後相同、≥ 4 tokens、跨 ≥ 2 檔且出現 ≥ 3 處的重複 utility 組合 → **失敗**；`<section>` 缺語意掛鉤 → **警告**。
 
 ### 把 dist/ 交給後端
 
@@ -145,7 +156,7 @@ DEPLOY_MODE=direct pnpm build
 src/
 ├── config/site.ts        # 站台設定（品牌佔位）
 ├── layouts/BaseLayout.astro
-├── components/            # BaseHead / JsonLd / Header / Footer / Loader / GoTop / Breadcrumbs / Icon
+├── components/            # BaseHead / JsonLd / Header / Footer / Loader / GoTop / Breadcrumbs / Icon / PageContainer / PageTitle
 │   └── effects/           # GSAP 特效元件（pin / 橫向捲動 / SplitText）
 ├── styles/global.css      # 唯一 CSS 進入點（@theme token + 少量 BEM）
 ├── icons/                 # SVG icon 原始檔（→ sprite）
@@ -153,7 +164,9 @@ src/
 └── pages/                 # 頁面（demo/ 交付時可整包刪除）
 scripts/
 ├── build-sprite.mjs       # 合併 icon sprite
-└── check-handoff.mjs      # 交接乾淨度驗證（build 後自動執行）
+├── check-handoff.mjs      # 交接乾淨度驗證（build 後自動執行）
+└── check-dup-styles.mjs   # 樣式重用檢查（跨檔重複 utility + section 語意掛鉤）
+docs/projects/COMPONENTS.md  # 元件註冊表（「先查再造」查找對象）
 ```
 
 ## 測試

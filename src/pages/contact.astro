@@ -5,17 +5,19 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import Icon from '../components/Icon.astro';
+import PageContainer from '../components/PageContainer.astro';
+import PageTitle from '../components/PageTitle.astro';
 ---
 
 <BaseLayout title="聯絡我們" description="聯絡我們頁面描述佔位。">
-  <div class="mx-auto max-w-6xl px-4 py-8">
+  <PageContainer>
     <Breadcrumbs items={[{ title: '聯絡我們' }]} />
 
-    <h1 class="mt-8 text-center text-3xl font-bold">聯絡我們</h1>
+    <PageTitle>聯絡我們</PageTitle>
 
     <div class="mt-10 grid gap-10 md:grid-cols-2">
       {/* 聯絡資訊 */}
-      <section>
+      <section class="contact-info">
         <h2 class="text-xl font-bold">聯絡資訊</h2>
         <ul class="mt-4 space-y-3 text-muted">
           <li class="flex items-center gap-3">
@@ -72,5 +74,5 @@ import Icon from '../components/Icon.astro';
         </button>
       </form>
     </div>
-  </div>
+  </PageContainer>
 </BaseLayout>

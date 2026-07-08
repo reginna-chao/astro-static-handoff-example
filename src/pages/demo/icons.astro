@@ -8,6 +8,8 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Icon from '../../components/Icon.astro';
+import PageContainer from '../../components/PageContainer.astro';
+import PageTitle from '../../components/PageTitle.astro';
 
 const iconNames = Object.keys(import.meta.glob('../../icons/*.svg'))
   .map((path) => path.split('/').pop()?.replace('.svg', '') ?? '')
@@ -16,9 +18,9 @@ const iconNames = Object.keys(import.meta.glob('../../icons/*.svg'))
 ---
 
 <BaseLayout title="Icon 一覽" description="SVG sprite icon 一覽。" noindex>
-  <div class="mx-auto max-w-6xl px-4 py-8">
+  <PageContainer>
     <Breadcrumbs items={[{ title: 'Icon 一覽' }]} />
-    <h1 class="mt-8 text-center text-3xl font-bold">Icon 一覽</h1>
+    <PageTitle>Icon 一覽</PageTitle>
     <p class="mt-4 text-center text-sm text-muted">
       來源：src/icons/*.svg → public/sprite.svg（<code>pnpm sprite</code> 重建）
     </p>
@@ -81,7 +83,7 @@ const iconNames = Object.keys(import.meta.glob('../../icons/*.svg'))
     <p id="icon-empty" class="mt-10 hidden text-center text-sm text-muted">找不到符合的 Icon</p>
 
     {/* 使用說明 */}
-    <section class="mt-12 rounded-xl bg-surface-alt p-6">
+    <section class="icon-demo__usage mt-12 rounded-xl bg-surface-alt p-6">
       <h2 class="text-xl font-bold">使用說明</h2>
       <ol class="mt-4 list-decimal space-y-4 pl-5 text-sm leading-relaxed">
         <li>
@@ -106,7 +108,7 @@ const iconNames = Object.keys(import.meta.glob('../../icons/*.svg'))
         </li>
       </ol>
     </section>
-  </div>
+  </PageContainer>
 </BaseLayout>
 
 <script>
