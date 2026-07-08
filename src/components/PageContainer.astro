@@ -1,0 +1,21 @@
+---
+/**
+ * 頁面內容容器：置中、限制最大寬度、標準頁面內距。
+ *
+ * 取代各內頁重複手抄的 `mx-auto max-w-6xl px-4 py-8` 外層 div，
+ * 讓「一個組合 = 一個名字」，交接後後端只需維護一處。
+ */
+interface Props {
+  /**
+   * 追加 class（併入預設容器 class）。
+   * 動態合併不會被 check-dup-styles 的靜態引號比對誤報。
+   */
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div class:list={['mx-auto max-w-6xl px-4 py-8', className]}>
+  <slot />
+</div>

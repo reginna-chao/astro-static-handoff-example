@@ -1,0 +1,20 @@
+---
+/**
+ * 頁面主標題：置中、大字、上方留白。
+ *
+ * 取代各內頁重複手抄的 `mt-8 text-center text-3xl font-bold` 標題，
+ * 統一內頁 H1 樣式。`as` 可改語意標籤（預設 h1），視覺不變。
+ */
+interface Props {
+  /** heading 標籤，預設 h1（維持頁面既有語意層級） */
+  as?: 'h1' | 'h2';
+  /** 追加 class（併入預設標題 class） */
+  class?: string;
+}
+
+const { as: Tag = 'h1', class: className }: Props = Astro.props;
+---
+
+<Tag class:list={['mt-8 text-center text-3xl font-bold', className]}>
+  <slot />
+</Tag>
