@@ -110,6 +110,20 @@ DEPLOY_MODE=direct pnpm build
 - 直接上線、想要自動最佳化的案子：內容圖走 `astro:assets`
 - 所有 `<img>` 一律帶 width/height 防 CLS；非首屏圖加 `loading="lazy"`
 
+## 老框架/第三方直入檔案（vendor/）
+
+需要引入舊框架（Bootstrap、Foundation、jQuery plugin…）時：
+
+- **優先 `pnpm add`** — `node_modules` 天然被所有檢查工具忽略，且有版本管理
+- **直入檔案放 `public/vendor/`** — lint/typecheck/prettier 全部跳過、build 原樣直出到 `dist/vendor/`（路徑可預測）、`.min.*` 命名已被 check-handoff 豁免。引用方式見 `public/vendor/README.md`
+- 少數要進打包流程的舊模組可放 `src/vendor/`（同樣被檢查工具忽略）
+
+## Git hooks（推送前自動檢查）
+
+`pnpm install` 會自動裝好 pre-push hook（simple-git-hooks）：push 前自動跑
+`pnpm lint && pnpm typecheck && pnpm test && pnpm build`，紅的推不出去。
+緊急跳過：`git push --no-verify`（CI 仍會擋，僅限救火）。
+
 ## Icon 管理
 
 1. 把單色 SVG（使用 `currentColor`）丟進 `src/icons/`

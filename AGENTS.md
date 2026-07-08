@@ -118,7 +118,8 @@ head 一律經 `BaseLayout`；noindex/robots 由 `PUBLIC_ENV` 驅動；JSON-LD �
 
 - Commit messages: English, conventional commits（`feat:` `fix:` `docs:` `refactor:` `test:` `chore:`）。
 - Group related changes; avoid bundling unrelated refactors。
-- Run `pnpm lint && pnpm typecheck && pnpm test` before pushing. CI blocks merges with failures。
+- Pre-push hook（simple-git-hooks，`pnpm install` 自動掛上）自動跑 `pnpm lint && pnpm typecheck && pnpm test && pnpm build`；`--no-verify` 僅限救火，CI 仍會擋。
+- 老框架/第三方直入檔案放 `public/vendor/`（檢查工具全跳過、原樣直出；`.min.*` 已被 check-handoff 豁免）。優先 `pnpm add`。
 - Branch fresh from `origin/main`, name `<type>/<short-kebab-slug>`（e.g. `feat/news-pagination`）. Before the first commit, confirm `git log origin/main..HEAD` holds only your own work. Full detail: `.claude/rules/global.md` → "Branch & Worktree Hygiene"。
 
 ## Agent Orchestration & Rules Layout (`.claude/`)

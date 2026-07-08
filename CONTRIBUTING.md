@@ -16,13 +16,15 @@ pnpm dev          # 開發（自動先建 icon sprite）
 
 1. **分支**：從 `origin/main` 開新分支，命名 `<type>/<short-kebab-slug>`（如 `feat/news-pagination`）
 2. **開發**：使用 Claude Code 時，一律走 `/develop` 單一入口（會自動跑 coder → 驗證 → tester → review → Fix Cycle → audit 完整生命週期）
-3. **推送前必跑**：
+3. **推送前檢查（pre-push hook 自動執行）**：
 
    ```bash
    pnpm lint && pnpm typecheck && pnpm test && pnpm build
    ```
 
-   `pnpm build` 內含 **check-handoff 交接乾淨度驗證** — 這是本專案的硬底線，失敗時請修來源，**絕不修改檢查腳本放水**
+   `pnpm install` 時 simple-git-hooks 會自動掛上 pre-push hook，push 前自動跑上面四項；緊急情況 `git push --no-verify` 可跳過（CI 仍會擋）。
+   `pnpm build` 內含 **check-handoff 交接乾淨度驗證** — 這是本專案的硬底線，失敗時請修來源，**絕不修改檢查腳本放水**。
+   老框架/第三方直入檔案放 `public/vendor/`（檢查工具全跳過，見 `public/vendor/README.md`）。
 4. **Commit**：英文、conventional commits（`feat:` `fix:` `docs:` `refactor:` `test:` `chore:`）
 5. **PR**：開啟後 Claude 會自動審查（CRITICAL 才擋 merge）；要求再審在留言 tag `@claude`
 

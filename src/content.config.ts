@@ -2,8 +2,10 @@
  * Content Collections：重複結構內容用 collection + TS schema 管理
  * （服務項目 / 案例 / 最新消息）；純敘述頁（關於、聯絡）直接寫 .astro。
  */
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
+// Astro 6 起 z 不再從 astro:content 匯出（deprecated），改用 astro/zod
+import { z } from 'astro/zod';
 
 const services = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/services' }),

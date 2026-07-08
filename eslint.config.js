@@ -1,11 +1,13 @@
 // @ts-check
+import { defineConfig } from 'eslint/config';
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import astro from 'eslint-plugin-astro';
 import globals from 'globals';
 
-export default tseslint.config(
-  { ignores: ['dist/', '.astro/', 'node_modules/'] },
+export default defineConfig(
+  // vendor/：老框架/第三方直入檔案的法定放置區（Bootstrap、Foundation…），不進 lint/format/typecheck
+  { ignores: ['dist/', '.astro/', 'node_modules/', 'public/vendor/', 'src/vendor/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...astro.configs.recommended,

@@ -9,6 +9,7 @@ Applies to: `src/`, `scripts/`, `public/`
 - GSAP（ScrollTrigger / SplitText）— 元件內 `<script>` 載入，非 island
 - SVG sprite（`src/icons/*.svg` → `scripts/build-sprite.mjs` → `public/sprite.svg`）
 - 圖片：版型結構圖走 `public/images/`（原名直出），內容圖走 `astro:assets`（依專案性質調整，見 README「圖片策略」）
+- 老框架/第三方直入檔案（Bootstrap、Foundation…）：優先 `pnpm add`；直入檔一律放 `public/vendor/`（lint/typecheck/prettier 跳過、原樣直出），引用用傳統標籤 + `is:inline`。**不要**把 vendor 檔散落在其他目錄
 
 ### 交接乾淨度不變量（本專案的核心紀律 — 違反即 build 失敗）
 
