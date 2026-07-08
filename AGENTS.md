@@ -34,7 +34,7 @@ astro-static-handoff-starter/
 │   └── check-dup-styles.mjs  # 樣式重用紀律：跨檔重複 utility + section 語意掛鉤
 ├── tests/                    # Vitest：unit/（scripts、lib）+ component/（Container API）
 ├── public/                   # favicon、images/（logo/og-img/touch-icon 佔位）
-├── docs/                     # 工程紀錄（chore/）、release-notes/、COMPONENTS.md（元件註冊表）
+├── docs/                     # 工程紀錄（chore/）、release-notes/、projects/COMPONENTS.md（元件註冊表）
 ├── .github/workflows/        # cicd.yml + claude*.yml
 ├── .claude/                  # agent 編排（見下方）
 ├── AGENTS.md                 # This file
@@ -77,7 +77,7 @@ astro-static-handoff-starter/
 
 ## 樣式重用紀律（先查再造）
 
-新增 UI 區塊前先查 `docs/COMPONENTS.md`（元件註冊表），相似結構優先重用、差異用 props／modifier 解決；同一份 utility 組合重複第 3 次必抽成 Astro 元件或 `@layer components`（並回頭改前兩處）。`pnpm check:dup-styles` 把關：跨檔 ≥3 處的重複 utility 組合 → build 前失敗，`<section>` 缺語意掛鉤 → 警告；**絕不修改檢查腳本放水**。完整規則：`.claude/rules/frontend.md` →「樣式重用紀律」；元件清單：`docs/COMPONENTS.md`。
+新增 UI 區塊前先查 `docs/projects/COMPONENTS.md`（元件註冊表），相似結構優先重用、差異用 props／modifier 解決；同一份 utility 組合重複第 3 次必抽成 Astro 元件或 `@layer components`（並回頭改前兩處）。`pnpm check:dup-styles` 把關：跨檔 ≥3 處的重複 utility 組合 → build 前失敗，`<section>` 缺語意掛鉤 → 警告；**絕不修改檢查腳本放水**。完整規則：`.claude/rules/frontend.md` →「樣式重用紀律」；元件清單：`docs/projects/COMPONENTS.md`。
 
 ## SEO / 效能不變量
 

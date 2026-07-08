@@ -27,9 +27,9 @@ Applies to: `src/`, `scripts/`, `public/`
 
 交接優先的專案裡，同一串 utility 手抄多份 = 把設計決策散落各頁，後端每處各自維護。因此新增任何 UI 區塊前，強制依序：
 
-1. **先查**：讀 `docs/COMPONENTS.md`（元件註冊表）— 這是「先查再造」協議的查找對象。
+1. **先查**：讀 `docs/projects/COMPONENTS.md`（元件註冊表）— 這是「先查再造」協議的查找對象。
 2. **相似則重用**：視覺結構與既有元件相似 → 優先重用，差異用 props 或 modifier class 解決，**禁止另起新結構**。
-3. **確無可重用才建新**：新建元件後**必須同步更新 `docs/COMPONENTS.md`**（新增/改 props/改用途/改使用頁面皆須更新）。
+3. **確無可重用才建新**：新建元件後**必須同步更新 `docs/projects/COMPONENTS.md`**（新增/改 props/改用途/改使用頁面皆須更新）。
 
 其他規則：
 
