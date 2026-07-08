@@ -23,6 +23,21 @@ Applies to: `src/`, `scripts/`, `public/`
 
 `scripts/check-handoff.mjs` 在每次 `pnpm build` 後自動驗證上述不變量；**絕不允許**用修改檢查腳本、跳過檢查的方式讓 build 過。
 
+### 樣式重用紀律（先查再造）
+
+交接優先的專案裡，同一串 utility 手抄多份 = 把設計決策散落各頁，後端每處各自維護。因此新增任何 UI 區塊前，強制依序：
+
+1. **先查**：讀 `docs/COMPONENTS.md`（元件註冊表）— 這是「先查再造」協議的查找對象。
+2. **相似則重用**：視覺結構與既有元件相似 → 優先重用，差異用 props 或 modifier class 解決，**禁止另起新結構**。
+3. **確無可重用才建新**：新建元件後**必須同步更新 `docs/COMPONENTS.md`**（新增/改 props/改用途/改使用頁面皆須更新）。
+
+其他規則：
+
+- **三次規則**：同一份 utility 組合出現第 3 次 → 必須抽成 Astro 元件或 `@layer components`，並**回頭改寫前兩處**。
+- **抽象優先序**：Astro 元件 > `@layer components` > 重複 utility。
+- **section 語意掛鉤**（handoff 案）：所有 section 級區塊根元素必須掛語意 class（可無樣式），作為交接後 CSS 單向維護掛鉤（override 不需動後端模板）；命名沿用 global.css 輕量 BEM 慣例（如 `home-hero`、`contact-info`、`fx-demo__end`）。
+- **強制驗證**：`pnpm check:dup-styles` 在 build 前把關 —— 正規化後相同、token 數 ≥ 4、出現 ≥ 3 處、跨 ≥ 2 檔的 utility 組合 → **失敗**；`<section>` 缺語意掛鉤 → **警告**。含模板插值的動態 class（`class={...}` / `class:list`）不列入靜態比對。**絕不修改檢查腳本放水。**
+
 ### Project Structure
 
 ```

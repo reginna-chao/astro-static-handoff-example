@@ -39,9 +39,9 @@ Guarantee the change lands on its own clean branch off `origin/main`. Do this on
    - Fixes needed → dispatch `coder` to fix, re-run typecheck/lint, re-present this gate.
    - Confirmed correct → proceed to step 4.
 4. **Test-value triage.** 依 `.claude/rules/test.md` 優先順序判斷：scripts/`src/lib/` 邏輯或 SEO 不變量相關 → dispatch **`tester`**（`target`, `change_summary` + diff）；純 markup/樣式變更 → 記錄「low test value, skipped」並說明，不硬寫測試。
-5. Run full verify: `pnpm typecheck && pnpm lint && pnpm test`.
+5. Run full verify: `pnpm typecheck && pnpm lint && pnpm test && pnpm check:dup-styles`.
 
-**Gate — all must pass before Phase 3:** coder done + user-confirmed; tester done（或記錄 skip 理由）; typecheck/lint/test green; **`pnpm build` green**（含 sprite + check-handoff — 這是交接乾淨度的硬閘）。check-handoff 失敗 → dispatch `coder` 修**來源**（絕不改檢查腳本），re-run。
+**Gate — all must pass before Phase 3:** coder done + user-confirmed; tester done（或記錄 skip 理由）; typecheck/lint/test green; **`pnpm check:dup-styles` green**（跨檔重複 utility 組合 → 失敗；section 缺語意掛鉤 → 警告）— 發現重複時 dispatch `coder` 重構為 Astro 元件或 `@layer components`（進 Fix Cycle 處理，不是僅回報），**絕不改檢查腳本放水**；**`pnpm build` green**（含 sprite + check-handoff — 這是交接乾淨度的硬閘）。check-handoff 失敗 → dispatch `coder` 修**來源**（絕不改檢查腳本），re-run。
 
 ## Phase 3: Review + Fix Cycle
 
