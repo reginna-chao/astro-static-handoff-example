@@ -2,7 +2,8 @@
 /**
  * Icon 一覽頁：/demo/icons.html（取代舊 iconfont demo 頁）
  *
- * 自動列出 src/icons/ 全部 icon，供設計/PM 對照。交付正式站可刪除。
+ * 自動列出 src/icons/ 全部 icon；點擊卡片複製程式碼或名稱（複製模式可切換）、
+ * 支援即時搜尋。互動為元件內 <script> 純 JS（無 island）。交付正式站可刪除。
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
@@ -19,18 +20,162 @@ const iconNames = Object.keys(import.meta.glob('../../icons/*.svg'))
     <Breadcrumbs items={[{ title: 'Icon 一覽' }]} />
     <h1 class="mt-8 text-center text-3xl font-bold">Icon 一覽</h1>
     <p class="mt-4 text-center text-sm text-muted">
-      來源：src/icons/*.svg → public/sprite.svg。使用方式：<code>&lt;Icon name="名稱" /&gt;</code>
+      來源：src/icons/*.svg → public/sprite.svg（<code>pnpm sprite</code> 重建）
     </p>
 
-    <ul class="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+    {/* 控制面板（sticky：捲動時停在 header 下方） */}
+    <div class="sticky top-16 z-30 mt-8 rounded-xl border border-ink/10 bg-surface p-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-muted">
+          總計 <span id="icon-count" class="font-bold text-primary">{iconNames.length}</span>
+          <span class="mx-2 text-ink/20">|</span>
+          <em>點擊卡片即可複製</em>
+        </p>
+
+        {/* 複製模式 */}
+        <fieldset class="flex items-center gap-4 text-sm">
+          <legend class="sr-only">複製模式</legend>
+          <span class="text-muted">複製模式：</span>
+          <label class="flex cursor-pointer items-center gap-1.5">
+            <input type="radio" name="copy-mode" value="code" class="accent-primary" checked />
+            程式碼
+          </label>
+          <label class="flex cursor-pointer items-center gap-1.5">
+            <input type="radio" name="copy-mode" value="name" class="accent-primary" />
+            Icon 名稱
+          </label>
+        </fieldset>
+      </div>
+
+      <input
+        id="icon-search"
+        class="mt-3 w-full rounded-lg border border-ink/20 px-4 py-2 text-sm focus:border-primary focus:outline-none"
+        type="search"
+        placeholder="搜尋 Icon 名稱…"
+        aria-label="搜尋 Icon"
+      />
+    </div>
+
+    {/* Icon 卡片 */}
+    <ul id="icon-grid" class="mt-6 grid grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))] gap-3">
       {
         iconNames.map((name) => (
-          <li class="flex flex-col items-center gap-3 rounded-xl border border-ink/10 p-6">
-            <Icon name={name} class="size-8" />
-            <code class="text-xs text-muted">{name}</code>
+          <li>
+            <button
+              class="icon-card group relative flex w-full cursor-pointer flex-col items-center gap-3 rounded-xl border border-ink/10 p-5 transition-all hover:-translate-y-0.5 hover:bg-surface-alt hover:shadow-md"
+              type="button"
+              data-name={name}
+            >
+              {/* 不指定顏色 → currentColor 跟隨 body 文字色（--color-ink），最接近實際使用情境 */}
+              <Icon name={name} class="size-8" />
+              <code class="w-full break-words text-center text-xs text-muted">{name}</code>
+              {/* 複製成功回饋（由 script 切換 hidden） */}
+              <span class="icon-card__done absolute inset-0 hidden place-items-center rounded-xl bg-primary text-sm font-medium text-surface">
+                已複製！
+              </span>
+            </button>
           </li>
         ))
       }
     </ul>
+    <p id="icon-empty" class="mt-10 hidden text-center text-sm text-muted">找不到符合的 Icon</p>
+
+    {/* 使用說明 */}
+    <section class="mt-12 rounded-xl bg-surface-alt p-6">
+      <h2 class="text-xl font-bold">使用說明</h2>
+      <ol class="mt-4 list-decimal space-y-4 pl-5 text-sm leading-relaxed">
+        <li>
+          在 <code>.astro</code> 頁面/元件中使用 <code>Icon</code> 元件（裝飾用途，自動 aria-hidden）：
+          <pre class="mt-2 overflow-x-auto rounded-lg bg-ink p-4 text-surface"><code>{`import Icon from '../components/Icon.astro';
+
+<Icon name="close" class="size-5" />`}</code></pre>
+        </li>
+        <li>
+          有語意的 icon（如純 icon 按鈕）加 <code>label</code>：
+          <pre class="mt-2 overflow-x-auto rounded-lg bg-ink p-4 text-surface"><code>{`<Icon name="email" class="size-5" label="寄送 Email" />`}</code></pre>
+        </li>
+        <li>
+          交接後的純 HTML 寫法（後端 template 直接用）：
+          <pre class="mt-2 overflow-x-auto rounded-lg bg-ink p-4 text-surface"><code>{`<svg class="size-5" aria-hidden="true" focusable="false">
+  <use href="/sprite.svg#icon-close"></use>
+</svg>`}</code></pre>
+        </li>
+        <li>
+          新增 icon：把單色 SVG（<code>currentColor</code>）放進 <code>src/icons/</code>，跑
+          <code>pnpm sprite</code>（dev/build 也會自動重建）。尺寸用 Tailwind（<code>size-*</code>）、顏色跟隨文字色。
+        </li>
+      </ol>
+    </section>
   </div>
 </BaseLayout>
+
+<script>
+  /* 點擊卡片複製（程式碼或名稱）+ 即時搜尋 — 純 JS，無 island */
+  const grid = document.getElementById('icon-grid');
+  const search = document.getElementById('icon-search') as HTMLInputElement | null;
+  const count = document.getElementById('icon-count');
+  const empty = document.getElementById('icon-empty');
+
+  function currentMode(): string {
+    const checked = document.querySelector<HTMLInputElement>('input[name="copy-mode"]:checked');
+    return checked?.value ?? 'code';
+  }
+
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // 非安全環境（如 http 測試站）退回 execCommand
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      textarea.remove();
+      return ok;
+    }
+  }
+
+  if (grid) {
+    grid.querySelectorAll<HTMLButtonElement>('.icon-card').forEach((card) => {
+      const name = card.dataset.name ?? '';
+      const done = card.querySelector('.icon-card__done');
+      let timer: ReturnType<typeof setTimeout> | undefined;
+
+      card.addEventListener('click', async () => {
+        const text = currentMode() === 'name' ? name : `<Icon name="${name}" />`;
+        const ok = await copyText(text);
+        if (!ok || !done) return;
+
+        done.classList.remove('hidden');
+        done.classList.add('grid');
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          done.classList.add('hidden');
+          done.classList.remove('grid');
+        }, 1600);
+      });
+    });
+  }
+
+  /* 搜尋過濾 */
+  if (search && grid) {
+    search.addEventListener('input', () => {
+      const keyword = search.value.trim().toLowerCase();
+      let visible = 0;
+
+      grid.querySelectorAll<HTMLLIElement>('li').forEach((item) => {
+        const name = item.querySelector<HTMLButtonElement>('.icon-card')?.dataset.name ?? '';
+        const match = name.includes(keyword);
+        item.classList.toggle('hidden', !match);
+        if (match) visible += 1;
+      });
+
+      if (count) count.textContent = String(visible);
+      empty?.classList.toggle('hidden', visible > 0);
+    });
+  }
+</script>

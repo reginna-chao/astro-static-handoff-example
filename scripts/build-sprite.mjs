@@ -14,10 +14,18 @@ import { pathToFileURL } from 'node:url';
 const ICONS_DIR = 'src/icons';
 const OUT_FILE = 'public/sprite.svg';
 
-/** 取出單顆 SVG 的 viewBox 與內容，轉為 <symbol> */
+/** 取出單顆 SVG 的 viewBox、根節點呈現屬性與內容，轉為 <symbol> */
 export function toSymbol(name, svgSource) {
-  const viewBoxMatch = svgSource.match(/viewBox\s*=\s*"([^"]+)"/i);
+  const openTag = svgSource.match(/<svg\b[^>]*>/i)?.[0] ?? '';
+  const viewBoxMatch = openTag.match(/viewBox\s*=\s*"([^"]+)"/i);
   const viewBox = viewBoxMatch ? viewBoxMatch[1] : '0 0 24 24';
+
+  // 根 <svg> 上的呈現屬性（fill/stroke 系列）必須搬到 <symbol> 上繼承下去：
+  // 丟掉會讓 stroke 型 icon 失去線條（純線條圖形整顆消失、色塊被黑色填滿）
+  const presentationAttrs = [...openTag.matchAll(/([a-zA-Z-]+)\s*=\s*"([^"]*)"/g)]
+    .filter(([, key]) => !/^(xmlns(:[a-zA-Z]+)?|viewBox|width|height|id|class)$/i.test(key))
+    .map(([, key, value]) => ` ${key}="${value}"`)
+    .join('');
 
   const inner = svgSource
     .replace(/<\?xml[\s\S]*?\?>/gi, '')
@@ -26,7 +34,7 @@ export function toSymbol(name, svgSource) {
     .replace(/<\/svg>\s*$/i, '')
     .trim();
 
-  return `  <symbol id="icon-${name}" viewBox="${viewBox}">\n    ${inner}\n  </symbol>`;
+  return `  <symbol id="icon-${name}" viewBox="${viewBox}"${presentationAttrs}>\n    ${inner}\n  </symbol>`;
 }
 
 /** 組出完整 sprite 檔內容（純函式） */
