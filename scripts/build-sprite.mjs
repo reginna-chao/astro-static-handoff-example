@@ -9,12 +9,13 @@
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const ICONS_DIR = 'src/icons';
 const OUT_FILE = 'public/sprite.svg';
 
 /** 取出單顆 SVG 的 viewBox 與內容，轉為 <symbol> */
-function toSymbol(name, svgSource) {
+export function toSymbol(name, svgSource) {
   const viewBoxMatch = svgSource.match(/viewBox\s*=\s*"([^"]+)"/i);
   const viewBox = viewBoxMatch ? viewBoxMatch[1] : '0 0 24 24';
 
@@ -26,6 +27,16 @@ function toSymbol(name, svgSource) {
     .trim();
 
   return `  <symbol id="icon-${name}" viewBox="${viewBox}">\n    ${inner}\n  </symbol>`;
+}
+
+/** 組出完整 sprite 檔內容（純函式） */
+export function buildSpriteContent(symbols) {
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none">',
+    ...symbols,
+    '</svg>',
+    '',
+  ].join('\n');
 }
 
 async function build() {
@@ -48,15 +59,11 @@ async function build() {
 }
 
 async function writeSprite(symbols) {
-  const sprite = [
-    '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none">',
-    ...symbols,
-    '</svg>',
-    '',
-  ].join('\n');
-
   await mkdir(path.dirname(OUT_FILE), { recursive: true });
-  await writeFile(OUT_FILE, sprite, 'utf8');
+  await writeFile(OUT_FILE, buildSpriteContent(symbols), 'utf8');
 }
 
-await build();
+// CLI entry（被測試 import 時不執行）
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await build();
+}

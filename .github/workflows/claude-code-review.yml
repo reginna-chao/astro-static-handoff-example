@@ -1,0 +1,126 @@
+name: Claude Code Review
+
+# 需要 secret：CLAUDE_CODE_OAUTH_TOKEN（未設時請在 repo Settings → Actions 停用本 workflow）
+
+on:
+  pull_request:
+    # Auto-review only on open / marked-ready / reopen.
+    # No `synchronize`: every push would re-run a full review with no cross-round
+    # memory, growing an endless tail of fresh NITPICKs. Re-review after fixes is
+    # human-triggered via `@claude`（claude.yml handles it）.
+    types: [opened, ready_for_review, reopened]
+    # Only trigger on code-directory changes; skip docs/config-only changes to save quota
+    paths:
+      - 'src/**'
+      - 'scripts/**'
+      - 'astro.config.mjs'
+
+# Cancel the previous in-progress review when the same PR is pushed again
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  claude-review:
+    # Skip draft PRs; the real review happens on `ready_for_review`.
+    if: github.event.pull_request.draft == false
+
+    runs-on: ubuntu-latest
+    env:
+      CLAUDE_MODEL: 'claude-opus-4-8'
+      CLAUDE_MODEL_LABEL: 'Opus 4.8'
+    permissions:
+      contents: read
+      pull-requests: write # raised from read so the review can post inline comments
+      issues: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # full history is needed to diff the PR against its base branch
+
+      - name: Run Claude Code Review
+        id: claude-review
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+          # Allow the whole Bash tool + read/planning tools for review-time exploration,
+          # while deliberately NOT allowing Write / Edit / Task — Claude cannot modify
+          # files（the job is contents: read anyway）.
+          claude_args: |
+            --model ${{ env.CLAUDE_MODEL }}
+            --max-turns 35
+            --allowedTools "Bash,Read,Glob,Grep,TodoWrite,mcp__github_inline_comment__create_inline_comment"
+
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            You are the senior code reviewer for this Astro static handoff-first starter.
+            Review this pull request.
+
+            Project conventions live in AGENTS.md and .claude/rules/*.md at the repo
+            root. Read them if helpful, but if any file is unavailable, proceed using
+            the diff alone — never get blocked on reading a file.
+
+            Review ONLY the actual diff of this PR, across five dimensions:
+
+            1. 交接乾淨度（HIGHEST PRIORITY — invariants in .claude/rules/frontend.md）:
+               scoped <style>（data-astro-cid pollution）, client:* islands,
+               <ClientRouter />, hashed asset names, weakening scripts/check-handoff.mjs.
+               Any violation is CRITICAL.
+            2. SEO 不變量（.claude/rules/seo.md）: head must go through BaseLayout;
+               noindex/robots driven by PUBLIC_ENV; JSON-LD fields from site.ts with
+               empty fields omitted; images with width/height; LCP not hidden by
+               animation initial states; sitemap filter kept in sync.
+            3. Design & Readability: single responsibility, clear layering
+               (pages/components/lib/config), files < 200 lines, nesting ≤ 3,
+               no nested ternaries, Tailwind-first styling with @theme tokens.
+            4. Performance: per-page GSAP loading（never in BaseLayout）, rAF-throttled
+               passive scroll/resize listeners, prefers-reduced-motion guards, and the
+               "Lifecycle & Resource Cost" rules in .claude/rules/global.md.
+            5. Testability: scripts/ and src/lib/ logic in exported pure functions with
+               matching tests per .claude/rules/test.md priorities.
+
+            SEVERITY POLICY — align with the local Fix Cycle
+            (CRITICAL=must-fix / WARNING=use-judgment / NITPICK=optional-skippable):
+
+            - CRITICAL — correctness bugs, handoff-invariant or SEO-invariant
+              violations. ONLY CRITICAL findings block the merge. Post these as
+              inline comments.
+            - WARNING — non-blocking recommendations the author may adopt at
+              their discretion. Keep them few; inline comments allowed but sparse.
+            - NITPICK — optional polish（anything ESLint/Prettier already covers,
+              micro-naming, pure preference）. Do NOT post NITPICKs as inline
+              comments. Collect them into a single section titled
+              "可選 NITPICK（非必要，可留待後續）", clearly marked optional and
+              skippable.
+
+            VERDICT — open the summary with exactly one of these lines:
+            - ✅ APPROVE — no CRITICAL findings. Say so plainly and STOP. Do not
+              hunt for polish and do not manufacture NITPICKs to fill space.
+            - 🛑 REQUEST CHANGES — one or more CRITICAL findings; list each with
+              file:line and a concrete fix.
+
+            Do not flag formatting that ESLint/Prettier already handle. If you
+            find nothing significant, give ✅ APPROVE and stop — never invent
+            findings to justify the run. When a human later asks you to
+            re-review after fixes, focus only on whether the prior CRITICAL items
+            are resolved; do not generate a fresh batch of NITPICKs.
+
+            The PR branch is already checked out in the current working directory.
+            Use `gh pr comment` for top-level summary feedback.
+            Use `mcp__github_inline_comment__create_inline_comment`（with
+            `confirmed: true`）to flag specific lines in the diff.
+            Only post GitHub comments — do not submit the review as a chat message.
+
+            At the very end of the top-level summary comment, append these two lines
+            exactly（substitute N with the total number of tool calls you made）:
+
+            🔧 本次審查使用工具呼叫次數：N
+            🤖 Generated with [Claude Code](https://claude.com/claude-code) (${{ env.CLAUDE_MODEL_LABEL }})
+
+            Write all review content in Traditional Chinese (繁體中文).

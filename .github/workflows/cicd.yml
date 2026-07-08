@@ -1,0 +1,265 @@
+name: CI/CD
+
+# 單一 workflow：部署永遠踩在 ci-success 綠燈之後。
+#   push main → check → ci-success → deploy-staging（測試站 FTP，PUBLIC_ENV=staging 自帶 noindex）
+#   tag v*   → check → ci-success → deploy-production（正式站 FTP）+ release（GitHub Release）
+# staging/production 各自的 build 產物不同（noindex/robots 由 PUBLIC_ENV 決定），
+# 因此 deploy job 各自重 build，不共用 check job 的 artifact。
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: cicd-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ── CI ──────────────────────────────────────────────
+  check:
+    name: Lint, Typecheck, Test, Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      # build 內含 sprite 產生與 check-handoff：交接乾淨度不變量在此把關
+      - name: Build (handoff invariants gate)
+        run: pnpm build
+
+  # ── CI gate ─────────────────────────────────────────
+  # Single aggregate status for branch protection. Set THIS as the required
+  # check — never the individual jobs（未來新增 job 時 branch protection 不用改）.
+  ci-success:
+    name: CI Success
+    needs: [check]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Verify no CI job failed
+        run: |
+          results="${{ needs.check.result }}"
+          echo "CI job results: $results"
+          for r in $results; do
+            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then
+              echo "::error::A CI job did not pass (result=$r)"
+              exit 1
+            fi
+          done
+          echo "All CI jobs passed."
+
+  # ── CD: 測試站（push main）─────────────────────────
+  # FTP secrets（environment: staging）缺任一 → 印警告並跳過部署，不紅燈：
+  # 剛開案還沒設 secrets 的專案，main push 不應該永遠失敗（改良自舊流程的 exit 1）。
+  deploy-staging:
+    name: Deploy 測試站 (FTP)
+    needs: [ci-success]
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    environment: staging
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check FTP credentials
+        id: creds
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ] || [ -z "$DEPLOY_PATH" ]; then
+            echo "::warning::staging environment 的 FTP secrets 未設定（FTP_SERVER/FTP_USERNAME/FTP_PASSWORD/DEPLOY_PATH），跳過測試站部署。"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@v5
+        if: ${{ steps.creds.outputs.ok == 'true' }}
+
+      - uses: actions/setup-node@v5
+        if: ${{ steps.creds.outputs.ok == 'true' }}
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - if: ${{ steps.creds.outputs.ok == 'true' }}
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (staging — noindex + robots Disallow)
+        if: ${{ steps.creds.outputs.ok == 'true' }}
+        run: pnpm build
+        env:
+          PUBLIC_ENV: staging
+          SITE_URL: ${{ vars.SITE_URL }}
+
+      # 增量同步（remote 放 state file，只傳變動檔案）；
+      # protocol 預設 ftps，老主機可在 environment vars 設 FTP_PROTOCOL=ftp
+      - name: Deploy to FTP
+        if: ${{ steps.creds.outputs.ok == 'true' }}
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          local-dir: dist/
+          server-dir: ${{ secrets.DEPLOY_PATH }}
+
+  # ── CD: 正式站（tag v*）────────────────────────────
+  # environment: production 可在 repo Settings → Environments 設 required reviewers，
+  # 打 tag 後需人工核准才會真的部署。沒有正式站的專案不設 production secrets 即可（自動跳過）。
+  deploy-production:
+    name: Deploy 正式站 (FTP)
+    needs: [ci-success]
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check FTP credentials
+        id: creds
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ] || [ -z "$DEPLOY_PATH" ]; then
+            echo "::warning::production environment 的 FTP secrets 未設定，跳過正式站部署（handoff 案屬正常情況）。"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@v5
+        if: ${{ steps.creds.outputs.ok == 'true' }}
+
+      - uses: actions/setup-node@v5
+        if: ${{ steps.creds.outputs.ok == 'true' }}
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - if: ${{ steps.creds.outputs.ok == 'true' }}
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (production — 可收錄)
+        if: ${{ steps.creds.outputs.ok == 'true' }}
+        run: pnpm build
+        env:
+          PUBLIC_ENV: production
+          SITE_URL: ${{ vars.SITE_URL }}
+
+      - name: Deploy to FTP
+        if: ${{ steps.creds.outputs.ok == 'true' }}
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          local-dir: dist/
+          server-dir: ${{ secrets.DEPLOY_PATH }}
+
+  # ── Release（tag v*）───────────────────────────────
+  # 讀 docs/release-notes/v<X.Y.Z>.md（/bump-ver 產生的策展內容）放正文最上方，
+  # commit 清單收進 <details>，附上 production build 的 dist zip 供手動部署備援。
+  # 先 /bump-ver 再打 tag；缺檔時 fallback 成自動 commit 清單並印 ::warning::。
+  release:
+    name: GitHub Release
+    needs: [ci-success]
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build (production) and package dist
+        run: |
+          pnpm build
+          cd dist && zip -r "../site-${{ github.ref_name }}-production.zip" .
+        env:
+          PUBLIC_ENV: production
+          SITE_URL: ${{ vars.SITE_URL }}
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          SERVER_URL: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || echo "")
+          NOTES_FILE="docs/release-notes/${TAG}.md"
+
+          # 自動 commit 清單排除非 user-facing 類型
+          EXCLUDE='^- (docs|chore|ci|test|build|style)(\(.+\))?!?:'
+
+          if [ -n "$PREV_TAG" ]; then
+            CHANGES=$(git log "${PREV_TAG}..${TAG}" --pretty=format:"- %s" --no-merges | grep -vE "$EXCLUDE" || true)
+            [ -z "$CHANGES" ] && CHANGES="_No user-facing changes._"
+            COMPARE="${SERVER_URL}/${REPO}/compare/${PREV_TAG}...${TAG}"
+          else
+            CHANGES="_Initial release._"
+            COMPARE=""
+          fi
+
+          [ -s "$NOTES_FILE" ] || echo "::warning::No curated release notes at ${NOTES_FILE} — falling back to the auto-generated commit list."
+
+          {
+            if [ -s "$NOTES_FILE" ]; then
+              cat "$NOTES_FILE"
+              printf '\n\n---\n\n'
+            fi
+            printf '<details>\n<summary>What'\''s Changed</summary>\n\n%s\n\n</details>\n' "$CHANGES"
+            [ -n "$COMPARE" ] && printf '\n**Full Changelog**: %s\n' "$COMPARE"
+          } > release-notes.md
+
+          gh release create "${TAG}" \
+            --title "${TAG}" \
+            --notes-file release-notes.md \
+            "site-${TAG}-production.zip"

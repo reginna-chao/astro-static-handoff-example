@@ -1,0 +1,92 @@
+# GitLab CI/CD：build → deploy（FTP via lftp）
+#
+# 對應 GitHub Actions 的 cicd.yml：
+#   main push → build(staging，noindex) → deploy-staging（測試站）
+#   v* tag    → build(production)       → deploy-production（正式站）
+# build 依 ref 決定 PUBLIC_ENV，deploy 直接用 build artifact（同一 pipeline 內建置一次）。
+#
+# CI/CD Variables（Settings → CI/CD → Variables，staging/production 可用 environment scope 分組）：
+#   FTP_SERVER / FTP_USERNAME / FTP_PASSWORD / DEPLOY_PATH（缺任一 → 警告並跳過部署）
+#   SITE_URL（正式網址）
+#   FTP_INSECURE=true 才關閉 lftp 憑證驗證（老虛擬主機自簽憑證用；預設驗證開啟）
+
+stages:
+  - build
+  - deploy
+
+default:
+  image: node:22
+
+# corepack enable 後，pnpm 版本自動依 package.json 的 packageManager 欄位（與 GitHub Actions 一致）
+.pnpm-setup: &pnpm-setup
+  - corepack enable
+  - pnpm --version
+  - pnpm config set store-dir .pnpm-store
+  - pnpm install --frozen-lockfile
+
+build:
+  stage: build
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+    paths:
+      - .pnpm-store
+  before_script:
+    - *pnpm-setup
+  script:
+    - pnpm lint
+    - pnpm typecheck
+    - pnpm test
+    # tag pipeline 用 production build（可收錄），main pipeline 用 staging（noindex）
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        export PUBLIC_ENV=production
+      else
+        export PUBLIC_ENV=staging
+      fi
+      echo "PUBLIC_ENV=$PUBLIC_ENV"
+      pnpm build
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_TAG =~ /^v/'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+.deploy-ftp: &deploy-ftp
+  stage: deploy
+  image: ubuntu:latest
+  script:
+    - |
+      if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ] || [ -z "$DEPLOY_PATH" ]; then
+        echo "⚠ FTP variables 未設定（FTP_SERVER/FTP_USERNAME/FTP_PASSWORD/DEPLOY_PATH），跳過部署。"
+        exit 0
+      fi
+    - apt-get update -qq && apt-get install -y -qq lftp
+    # 預設驗證憑證；FTP_INSECURE=true 才關閉（老虛擬主機自簽憑證相容）
+    - |
+      SSL_OPTS=""
+      if [ "$FTP_INSECURE" = "true" ]; then
+        SSL_OPTS="set ssl:verify-certificate no;"
+        echo "⚠ FTP_INSECURE=true：已關閉憑證驗證。"
+      fi
+      lftp -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" -e "$SSL_OPTS mirror -R --verbose dist/ $DEPLOY_PATH; bye"
+
+deploy-staging:
+  <<: *deploy-ftp
+  environment:
+    name: staging
+  needs: [build]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+deploy-production:
+  <<: *deploy-ftp
+  environment:
+    name: production
+  needs: [build]
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v/'

@@ -6,20 +6,12 @@
  * SearchAction 預設關閉（SITE.searchAction，有站內搜尋才開）。
  */
 import { SITE } from '../config/site';
+import { compact } from '../lib/compact';
 
-const site = Astro.site?.href ?? '/';
+// site 未設定（如 Container 測試環境）時退回請求 origin；真實 build 一律走 astro.config 的 site
+const siteBase = Astro.site ?? new URL('/', Astro.url);
+const site = siteBase.href;
 const org = SITE.organization;
-
-/** 移除物件中的空值欄位（''、[]、undefined） */
-function compact<T extends Record<string, unknown>>(obj: T): Partial<T> {
-  return Object.fromEntries(
-    Object.entries(obj).filter(([, value]) => {
-      if (value === undefined || value === '') return false;
-      if (Array.isArray(value) && value.length === 0) return false;
-      return true;
-    }),
-  ) as Partial<T>;
-}
 
 const hasAddress = Object.entries(org.address).some(([key, value]) => key !== 'addressCountry' && value !== '');
 
@@ -29,7 +21,7 @@ const organizationLd = compact({
   legalName: org.legalName,
   foundingDate: org.foundingDate,
   url: site,
-  logo: new URL(org.logo, Astro.site).href,
+  logo: new URL(org.logo, siteBase).href,
   telephone: org.telephone,
   address: hasAddress
     ? {

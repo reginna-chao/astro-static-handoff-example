@@ -17,7 +17,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.mjs', 'astro.config.mjs'],
+    files: ['scripts/**/*.mjs', 'astro.config.mjs', '.claude/hooks/**/*.js'],
     languageOptions: {
       globals: { ...globals.node },
     },

@@ -133,8 +133,43 @@ scripts/
 └── check-handoff.mjs      # 交接乾淨度驗證（build 後自動執行）
 ```
 
+## 測試
+
+```bash
+pnpm test    # Vitest：scripts 邏輯 + src/lib 純函式 + SEO 不變量元件斷言
+```
+
+測試策略與優先順序見 `.claude/rules/test.md`。E2E 刻意不在範圍（無 API 串接；build 產物由 check-handoff 把關）。
+
+## CI/CD 與部署
+
+單一 workflow（`.github/workflows/cicd.yml`）：
+
+| 觸發 | 行為 |
+|------|------|
+| push main / PR / tag | `check`（lint → typecheck → test → build 含 check-handoff）→ `ci-success` 聚合閘 |
+| push main | **測試站** FTP 部署（`PUBLIC_ENV=staging`，自帶 noindex） |
+| tag `v*` | **正式站** FTP 部署（`production`，可設人工核准）+ GitHub Release（附 dist zip） |
+
+設定方式：
+
+1. Repo Settings → Environments 建 `staging`（與選配的 `production`），各自設 secrets：`FTP_SERVER` / `FTP_USERNAME` / `FTP_PASSWORD` / `DEPLOY_PATH`
+2. Repo vars：`SITE_URL`（正式網址）、`FTP_PROTOCOL`（預設 `ftps`，老主機設 `ftp`）
+3. **secrets 未設 → 部署自動跳過（不紅燈）** — 純交接、沒有主機的案子什麼都不用設
+4. Branch protection 的必需檢查只設 `ci-success`
+5. 出版本：`/bump-ver` → `git tag v<X.Y.Z>` → push tags（順序不能反，Release 讀 `docs/release-notes/`）
+
+GitLab 對應：`.gitlab-ci.yml`（同樣的 staging/production 邏輯，lftp 部署；`FTP_INSECURE=true` 才關閉憑證驗證）。
+
+Claude PR 自動審查：`claude-code-review.yml` + `claude.yml`，需 secret `CLAUDE_CODE_OAUTH_TOKEN`（未設請停用這兩個 workflow）。
+
+## Agent 開發（Claude Code）
+
+本 repo 內建 agent 編排（`.claude/`）：日常開發一律走 **`/develop`** 單一入口（自動跑 coder → 驗證 → tester → review → Fix Cycle → audit）；開新客戶站用 **`/starter-init`**；出版本用 **`/bump-ver`**。完整說明見 [AGENTS.md](AGENTS.md)。
+
 ## 部署備註
 
 - Apache 主機需要 404 導向時，自行在 `public/` 加 `.htaccess`：`ErrorDocument 404 /404.html`
 - `robots.txt` 為動態產生（`src/pages/robots.txt.ts`），依 `PUBLIC_ENV` 切換，**不要**在 `public/` 再放一份
 - sitemap 由 `@astrojs/sitemap` 產生（`sitemap-index.xml`）
+- 主機支援 SSH 時，rsync over SSH 是比 FTP 更快且接近原子性的替代方案（自行替換 deploy job 的部署 step）

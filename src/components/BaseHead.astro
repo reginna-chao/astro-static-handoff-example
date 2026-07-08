@@ -29,10 +29,12 @@ const {
 } = Astro.props;
 
 const titleShow = title ? `${title}${SITE.titleSeparator}${SITE.name}` : SITE.name;
+// site 未設定（如 Container 測試環境）時退回請求 origin；真實 build 一律走 astro.config 的 site
+const siteBase = Astro.site ?? new URL('/', Astro.url);
 // build.format: 'file' 會讓首頁路徑帶 index.html，canonical 正規化回 /
 const canonicalPath = Astro.url.pathname.replace(/(^|\/)index\.html$/, '$1');
-const canonical = new URL(canonicalPath, Astro.site);
-const ogImageUrl = new URL(ogImage, Astro.site);
+const canonical = new URL(canonicalPath, siteBase);
+const ogImageUrl = new URL(ogImage, siteBase);
 const showNoindex = noindex || !IS_PRODUCTION;
 ---
 

@@ -1,0 +1,68 @@
+name: Claude Code
+
+# 需要 secret：CLAUDE_CODE_OAUTH_TOKEN（未設時請在 repo Settings → Actions 停用本 workflow）
+
+on:
+  # Listen to the main comment box, issues, AND inline code-review comment replies.
+  # pull_request_review_comment lets @claude be tagged inside an inline review-comment
+  # reply. pull_request_review (the review-submit event) is intentionally NOT listened
+  # to, because the auto-review bot submitting a review would wake the workflow on
+  # every PR. The sender.type != 'Bot' guard filters the remaining bot-driven noise.
+  issue_comment:
+    types: [created]
+  issues:
+    types: [opened, assigned]
+  pull_request_review_comment:
+    types: [created]
+
+jobs:
+  claude:
+    # Skip immediately when a comment is posted by a bot（including the review bot's
+    # own summary）. Only a human tagging @claude actually runs it.
+    if: |
+      github.event.sender.type != 'Bot' &&
+      (
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      id-token: write
+      actions: read # Required for Claude to read CI results on PRs
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude Code
+        id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+          # Allows Claude to read CI results on PRs
+          additional_permissions: |
+            actions: read
+
+          # When Claude proposes a code change in a GitHub comment, the code must live
+          # in the comment itself（fenced block / GitHub suggestion block）— never a
+          # "Fix this" deep link.（No literal backticks in the value — they would be
+          # shell-interpreted when the action forwards claude_args.）
+          claude_args: >-
+            --append-system-prompt "When you propose a code change in a GitHub PR or
+            issue comment, write the actual suggested code directly in the comment inside
+            a fenced Markdown code block (triple-backtick with a language tag), and note
+            the target file path and line just above it. Do NOT replace the suggestion
+            with a 'Fix this' link to claude.ai/code or any other external redirect; the
+            reviewable code must live in the comment itself. This OVERRIDES any earlier
+            instruction in your task template that tells you to append a 'Fix this' or
+            claude.ai/code link for a suggested change — treat that rule as revoked.
+            Prefer a GitHub suggestion
+            block (a fenced block whose info string is the single word suggestion) when
+            the edit is a small contiguous change to an existing file, so the author can
+            commit it with one click."
