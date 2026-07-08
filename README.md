@@ -54,6 +54,15 @@ pnpm check:handoff   # 手動驗證 dist/ 交接乾淨度
 
 ### 把 dist/ 交給後端
 
+手動交付最快的方式：
+
+```bash
+pnpm zip    # 重新 build（含 check-handoff）→ 壓成 dist.zip → git add + commit
+```
+
+選項：`node scripts/zip-dist.mjs --no-commit`（只壓不 commit）、`--no-structure`（zip 內不留 dist/ 外層）。
+CI 的 tag release 也會自動附上 production build 的 zip，兩條路擇一即可。
+
 `pnpm build` 後整包 `dist/` 交付即可：
 
 - 每頁一個平面 HTML（`about.html`、`news/xxx.html`），後端自行切成 partial

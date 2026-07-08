@@ -62,6 +62,7 @@ astro-static-handoff-starter/
 - Lint / Format: `pnpm lint` / `pnpm format`
 - Tests: `pnpm test`（Vitest）
 - Sprite only: `pnpm sprite`；Handoff check only: `pnpm check:handoff`
+- 手動交付打包: `pnpm zip`（build → dist.zip → git commit；`--no-commit`/`--no-structure` 選項見 `scripts/zip-dist.mjs`）
 
 ## 交接乾淨度不變量（highest-priority rules）
 
