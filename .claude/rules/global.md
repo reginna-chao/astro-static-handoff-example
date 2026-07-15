@@ -3,7 +3,7 @@
 ### Language
 
 - Code identifiers, commit messages, branch names: English.
-- User-facing content (UI copy, docs, README): 繁體中文（台灣）.
+- User-facing content (UI, docs, comments, and ALL assistant/bot replies — chat, PR, and issue comments): 繁體中文（台灣）.
 - Code comments: English for technical, 繁體中文 acceptable for business logic explanations.
 
 ### Git Hygiene

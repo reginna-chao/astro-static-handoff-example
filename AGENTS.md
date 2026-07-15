@@ -1,7 +1,7 @@
 # Repository Guidelines
 
 - Repo: `astro-static-handoff-starter`
-- Language: 繁體中文（台灣）for user-facing content（UI 文案、docs、README）, English for code identifiers and commit messages.
+- Language: 繁體中文（台灣）for user-facing content (UI, docs, comments, and ALL assistant/bot replies — chat, PR, and issue comments), English for code identifiers and commit messages.
 - In chat replies, file references must be repo-root relative only（example: `src/components/Header.astro:42`）; never absolute paths.
 
 ## Project Overview
