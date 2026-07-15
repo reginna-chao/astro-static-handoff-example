@@ -75,6 +75,7 @@ After the `designer` agent(s) return:
 1. **Copy assets** to project（suggest paths, confirm with user）: `public/favicon.svg`、`public/images/logo.svg`、`public/images/og-img.png`、`public/images/touch-icon.png`、`src/icons/*.svg`。
 2. **Generate integration snippets** — only for approved assets; 若換色系同步提醒更新 `@theme` 的 `--color-*`。
 3. **Ask the user about committing** the new assets.（Designs iterate — never commit without go-ahead.）
+4. **Retro offer (once).** After the commit decision, ask ONCE whether to run a retrospective of this run. Declined → drop it silently, never re-offer, NEVER auto-run. Accepted → `Read` `references/retro.md` and follow it in this session（conclusions only — applying proposals is `/distill`'s job）.
 
 ## Rules
 - **Never create assets directly** — always dispatch the `designer` agent.

@@ -75,5 +75,6 @@ Parallelize only across file-disjoint work; never let two concurrent agents own 
 
 - `references/code-cycle.md` — the CODE lifecycle: branch preflight → requirements + risk analysis（含 mockup gate）→ coder → verify-before-test gate → tester → review → Fix Cycle（CRITICAL auto-fix / SUGGESTION decision with 🟢🟡🔴 TL 建議）→ build gate（check-handoff）→ audit → commit.
 - `references/design.md` — the DESIGN orchestration: triage（brand assets / add icon / style consultation）→ brief → dispatch `designer` → Review & Deliver（integration snippets）→ commit.
+- `references/retro.md` — the end-of-run retrospective (report to `.claude/reports/`, conclusions only). Load ONLY when the user accepts the end-of-run retro offer — never preemptively.
 
 Read the one the §0 fork selected. Do not preload both.

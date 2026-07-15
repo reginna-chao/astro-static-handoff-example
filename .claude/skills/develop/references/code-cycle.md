@@ -133,3 +133,9 @@ Run **once** after the whole feature is complete（all sub-tasks done）, not pe
 4. **CRITICAL** → flag with remediation; recommend fixing before merge（user acknowledgement required）. **WARNING** → report, non-blocking.
 
 This phase auto-starts（no confirmation to begin）, but CRITICAL findings require user acknowledgement.
+
+## Phase 6: Retro Offer (once, at run end)
+
+After the audit report (and any commit decision), ask ONCE whether to run a retrospective of this run — e.g.「要為這次 run 做一份 retrospective 報告嗎？（產出 `.claude/reports/`，供日後 /distill 蒸餾）」. Declined → drop it silently, never re-offer this run, NEVER auto-run.
+
+Accepted → `Read` `references/retro.md` and follow it **in this session** (it needs the full conversation history). The report goes to `.claude/reports/<MMDD_HHMM>.md` and may ride along in the feature commit or a follow-up `chore(retro)` commit — ask which. The retro writes conclusions only; it never applies proposals (that is `/distill`'s job).

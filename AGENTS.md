@@ -144,8 +144,10 @@ All development and design go through a **single skill entry: `/develop`**. It t
 │   └── references/designer/{pencil-mockup,logo,icon,banner}.md
 ├── hooks/
 │   └── block-ps-herestring.js   # PreToolUse guard（見下節）
+├── reports/        # retro reports — written by /develop's retro offer, consumed & cleared by /distill
 └── skills/         # slash-menu entries
-    ├── develop/        # SKILL.md (router) + references/{code-cycle,design}.md
+    ├── develop/        # SKILL.md (router) + references/{code-cycle,design,retro}.md
+    ├── distill/        # fold retro reports into durable rules, then clear them
     ├── bump-ver/       # release prep（單一 package.json + CHANGELOG + release notes）
     ├── starter-init/   # 用 starter 開新客戶站（換品牌/清痕跡）
     ├── project-init/   # meta：把 .claude 範本適配到不同技術棧的新專案
@@ -154,6 +156,11 @@ All development and design go through a **single skill entry: `/develop`**. It t
 
 - **本專案單一 frontend scope** — `coder` / `tester` / `reviewer` 不需 scope 參數，一律讀 `global.md` + `frontend.md`（+ 涉及 head/圖片/動畫時 `seo.md`）。The Fix Cycle（CRITICAL auto-fix / SUGGESTION decision）lives in `/develop`, not in the agents。
 - `.claude/rules/` is load-bearing because the agents explicitly read it。`.claude/settings.json` / `settings.local.json` are gitignored（personal, per-developer）；`launch.json` 與 `skills/`、`hooks/` 入版控。
+
+### Retro → Distill 自我改善迴圈
+
+- **Retro（產報告）**：每次 `/develop` run 收尾時**問一次**是否做 retrospective（使用者決定，絕不自動跑）。同意後在主 session 依 `develop/references/retro.md` 產出 `.claude/reports/<MMDD_HHMM>.md` — 只寫結論（卡點、改進提案 L#/E#、KPI），**不套用任何提案**。
+- **Distill（蒸餾）**：報告累積數份後，由使用者定期呼叫 `/distill` — 彙整所有報告的提案、跨報告重現的教訓優先、逐項由使用者決定採納與否，套用到 `.claude/rules/`、skills、agents、`AGENTS.md` 等 git-tracked 目標，最後清除已消化的報告。報告是揮發性原料，規則檔才是持久產物。
 
 ## CLAUDE.md ↔ AGENTS.md（symlink）
 
